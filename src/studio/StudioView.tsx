@@ -911,7 +911,7 @@ export default function StudioView(p: StudioViewProps) {
         onKeyDown={() => { if (printPreview.current) delete printPreview.current.dataset.pointer; }}>
         <h2 id="printPreviewTitle">인쇄 미리보기</h2>
         <p className="print-preview-size">4 × 6 인화지(10 × 15cm)에 이렇게 나와요.</p>
-        <div className="print-preview-page">{p.posters[p.selected] && <img src={posterURLs[p.selected]} alt="인쇄될 포스터"/>}</div>
+        <div className="print-preview-page">{p.posters[p.selected] && <img src={p.posters[p.selected].url} alt="인쇄될 포스터"/>}</div>
         <p className="print-preview-note">‘인쇄하기’를 누르면 Windows 인쇄 창이 열려요. 포토프린터와 4 × 6 용지를 고르세요.</p>
         <div className="print-preview-actions">
           <button type="button" className="back-button" onClick={() => printPreview.current?.close()}>닫기</button>

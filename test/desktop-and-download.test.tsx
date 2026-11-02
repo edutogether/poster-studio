@@ -58,7 +58,6 @@ afterEach(() => {
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const renderApp = () => render(<PosterStudio />, { container: document.querySelector('main.app') as HTMLElement });
-const setupRequests = () => net.calls.filter((u) => /Setup\.exe/i.test(u));
 
 describe('웹 첫 화면 «↓ 다운로드»', () => {
   test('웹에는 설치판 갈래(표시 · PC에 저장 · 인쇄 미리보기)가 없다', async () => {

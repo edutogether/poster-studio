@@ -618,8 +618,7 @@ export default function PosterStudio() {
       const meta = getMeta(mode);
       meta.tagline = val("tagline") || GENRES[meta.genre].taglines[0];
       return buildPosters([sampleArt], meta);
-    }, "[샘플 포스터 실패]", "샘플 포스터를 불러오지 못했어요.
-다시 눌러주세요.");
+    }, "[샘플 포스터 실패]", "샘플 포스터를 불러오지 못했어요.\n다시 눌러주세요.");
   };
 
   useEffect(() => {
