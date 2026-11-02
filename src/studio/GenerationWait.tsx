@@ -4,6 +4,7 @@ import { waitingSets } from "./waitingSets.js";
 import { approvedWaitingVideo } from "./waitingVideo.js";
 import { backgroundIdle, prefetchWaitingVideo, waitingVideosReady } from "./waitingNetwork.js";
 import WaitingArtwork from "./WaitingArtwork.js";
+import { DESKTOP } from "../desktop.js";
 import "./generation-wait.css";
 import "./waiting-art.css";
 
@@ -18,11 +19,15 @@ function shuffled(length: number) {
   const keys = crypto.getRandomValues(new Uint32Array(length));
   return Array.from({ length }, (_, i) => i).sort((a, b) => (keys[a] < keys[b] ? -1 : keys[a] > keys[b] ? 1 : 0));
 }
+// 설치판(AI 없이 사진 그대로)은 «AI가 …» 제목 장면만 뺀다 — AI가 없는데 그렇게 쓰면 거짓 표시다. 나머지 장면 · 승인된 대기 영상 · 디자인은 웹 그대로다
+// (10/27 Bumm님 «승인된 영상과 디자인을 그대로 · 로딩 품질을 떨어뜨리지 않는다»).
+const setsForBuild = () => (DESKTOP ? waitingSets.filter((set) => !set.title.includes("AI")) : waitingSets);
 // 그림·제목·상식을 한 세트로 섞는다. 포스터 조판의 Math.random과 독립적이다.
 export function createWaitSequence() {
   let previous = lastOpeningId;
   try { previous = Number(sessionStorage.getItem(OPENING_KEY) ?? previous); } catch { /* 저장소 차단 시 메모리 기록 사용 */ }
-  const sequence = shuffled(waitingSets.length).map(index => waitingSets[index]);
+  const sets = setsForBuild();
+  const sequence = shuffled(sets.length).map(index => sets[index]);
   if (sequence[0].id === previous) [sequence[0], sequence[1]] = [sequence[1], sequence[0]];
   lastOpeningId = sequence[0].id;
   try { sessionStorage.setItem(OPENING_KEY, String(lastOpeningId)); } catch { /* 세션 안에서는 메모리 기록 사용 */ }

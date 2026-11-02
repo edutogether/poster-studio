@@ -66,6 +66,7 @@ test/         vitest 438개(2026-11-01) — poster-studio.test.tsx가 화면 전
 functions/    Cloud Functions — index.js 하나에 전부(미들웨어 체인·프롬프트·OpenAI·Firestore 카운터·스케줄러)
 scripts/      verify/(확인·대조 도구) ci/(배포 단계 도구) media/(대기·예시 영상) fonts/(서브셋) docs/(설명서) editor/(화면 편집판) build/ qa/ loadtest.mjs
 _docs/        저장소 문서(배포 대상 아님) — ops/ intents/ CHANGELOG.md
+desktop/      Windows 설치판(Electron · 2026-10-27) — 웹 프론트를 `npm run build:desktop`으로 desktop/web에 빌드해 싣는다. 설치 파일은 커밋하지 않는다
 .claude/rules/  app.md(개별법) intent-workflow.md
 ```
 **배포되는 것은 `dist/`다**(2026-09-09 리액트+TS 전환 머지). `public/`은 `dist/` 루트로 그대로 복사되므로 **"여기 설정파일을 만들면 라이브에 그대로 서빙된다"는

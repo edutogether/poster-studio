@@ -22,6 +22,8 @@ import { DEFAULT_MOVIE_TITLE, DEFAULT_PERSON_NAME } from "./defaults.js";
 import type { Meta, Poster } from "./state.js";
 import { restartAtHome } from "./restartHome.js";
 import { STUDIO_MODE } from "./studioMode.js";
+import { DESKTOP, desktopBridge, printFailed } from "./desktop.js";
+import { approvedCameraVideo } from "./studio/cameraVideo.js";
 
 /* 한 장의 사진으로는 최초 생성 1회 + 재생성 1회, 총 2회까지만 허용한다
    (2026-08-29 대표 결정) — 무제한은 남용/과금 위험, 금지는 "결과가 안 좋게 나온
@@ -34,12 +36,25 @@ const MAX_GENERATIONS_PER_PHOTO = 2;
    고쳐지지 않은 채 줄이 계속 멈추지 않게. 인터넷 끊김·부스 코드는 세지 않는다(사진을 바꿔도 낫지 않는다). */
 const MAX_FAILURES_PER_PHOTO = 3;
 
+/* 설치판(src/desktop.ts)은 사진을 AI에 보내지 않고 그대로 포스터(1200×1800)에 넣는다 — 찍은 사진의 긴 변을 이만큼까지 남긴다. */
+const DESKTOP_PHOTO_MAX = 1920;
+
+/* 부스 토큰은 웹만 싣는다 — 설치판 빌드에서는 DESKTOP이 참으로 접혀 토큰 값이 번들에서 빠진다(2026-10-27 «키 · 토큰을 설치판에 넣지 않는다»).
+   토큰 줄(src/constants.ts)은 CI 배포 단계(deploy.yml)와 확인 스크립트가 그 모양 그대로 읽으므로 그 줄은 건드리지 않는다. */
+const boothToken = DESKTOP ? "" : BOOTH_TOKEN;
+
 /* 샘플 흐름(2026-10-09 Bumm님 «샘플 포스터를 보더라도 로딩 화면 이후 포스터 고르는 화면으로»).
    «샘플 포스터 보기»는 촬영 · AI 없이 같은 원화로 흐름 전체를 보여 준다 — 진짜 생성과 같은 로딩 화면을 장면 SAMPLE_WAIT_SCENES개 동안
    보인 뒤 포스터 고르기로 간다. 카메라 권한 요청·AI 호출·서버 요청은 하나도 일어나지 않는다(테스트로 고정).
    이 단추를 보일지는 src/studioMode.ts의 스위치가 정한다(«both» 두 단추 · «sample» 샘플만 · «real» 진짜 생성만). */
 // 10/20 저녁 Bumm님 «샘플 흐름의 로딩은 장면 5개 → 2개»(진짜 생성은 그대로 — 끝날 때까지)
 const SAMPLE_WAIT_SCENES = 2;
+// 설치판 «포스터 만들기»의 로딩도 장면 둘(10/27 Bumm님 «로딩 화면을 최소 두 개 무작위로 · 최소 두 바퀴»)
+const DESKTOP_WAIT_SCENES = 2;
+/* 설치판 저장 · 인쇄 실패 알림(2026-11-02 종합감사 — 예전에는 실패가 조용히 사라졌다). 화면 알림(.studio-status)에 띄우고,
+   다음 저장 · 인쇄가 되면 그 알림만 걷는다. 사람이 저장 · 인쇄 창을 닫은 것은 실패가 아니다. */
+const DESKTOP_SAVE_FAILED = "포스터를 저장하지 못했어요. 저장할 곳을 확인하고 다시 저장해 주세요.";
+const DESKTOP_PRINT_FAILED = "인쇄하지 못했어요. 프린터 연결을 확인하고 다시 인쇄해 주세요.";
 
 /* 포스터 고르기 화면만 바로 여는 로컬 미리보기(2026-10-14 Bumm님: «샘플 흐름을 처음부터 거치지 않고 그 화면이 곧장 열리게»).
    개발 서버(npm run dev)에서 주소 끝에 ?preview=posters를 붙이면 샘플 원화로 8개 디자인을 채운 3단계가 곧장 열린다.
@@ -102,7 +117,11 @@ export default function PosterStudio() {
      비어 있을 때는 CSS(.status:empty)가 줄을 통째로 접는다.
      알림은 잠깐 보였다 사라지므로(StatusToast, 2026-11-03) 같은 글을 다시 내도 다시 떠야 한다 — 그래서 글마다 번호를 붙인다.
      글 안의 «\n»은 문장 나눔이다(휴대폰은 문장마다 줄을 바꾼다). */
-  const [status, setStatus] = useReducer((prev: { text: string; id: number }, text: string) => ({ text, id: prev.id + 1 }), { text: "", id: 0 });
+  /* 설치판의 저장 · 인쇄 알림 걷기는 «지금 글이 실패 알림이면 비운다»(함수)로 부른다 — 글이 그대로면 번호도 그대로(알림이 다시 뜨지 않게). */
+  const [status, setStatus] = useReducer((prev: { text: string; id: number }, next: string | ((text: string) => string)) => {
+    const text = typeof next === "function" ? next(prev.text) : next;
+    return typeof next === "function" && text === prev.text ? prev : { text, id: prev.id + 1 };
+  }, { text: "", id: 0 });
   const [completionId, setCompletionId] = useState(0);
   const [cameraReadyId, setCameraReadyId] = useState(0);
   /* 촬영 영역의 3상태. 원본의 classList 조작을 그대로 옮긴 것이다:
@@ -202,9 +221,9 @@ export default function PosterStudio() {
 
   /* AI 서버 연결 상태를 미리 확인한다. 촬영·정보입력을 다 마친 뒤에야 실패를 알게
      되는 것보다, 페이지를 여는 순간 문제를 아는 게 낫다. 실패해도 촬영은 막지
-     않는다(연결이 잠깐 불안정했을 수도 있으므로 fail-open). */
+     않는다(연결이 잠깐 불안정했을 수도 있으므로 fail-open). 설치판은 AI가 없어 서버에 묻지 않는다. */
   useEffect(() => {
-    if (sampleMode || PREVIEW) return;
+    if (sampleMode || PREVIEW || DESKTOP) return;
     let alive = true;
     (async () => {
       try {
@@ -240,6 +259,16 @@ export default function PosterStudio() {
     };
     window.addEventListener("afterprint", onAfterPrint);
     return () => window.removeEventListener("afterprint", onAfterPrint);
+  }, []);
+
+  /* 설치판 저장 결과(desktop/main.mjs will-download → preload onSaveDone). 실패면 알리고, 다음 저장이 되면 그 알림만 걷는다. */
+  useEffect(() => {
+    const bridge = desktopBridge();
+    if (!bridge) return;
+    return bridge.onSaveDone((ok) => {
+      if (ok) setStatus((s) => (s === DESKTOP_SAVE_FAILED ? "" : s));
+      else setStatus(DESKTOP_SAVE_FAILED);
+    });
   }, []);
 
   const startCamera = useCallback(() => {
@@ -310,7 +339,8 @@ export default function PosterStudio() {
         setStatus("카메라가 아직 준비 중이에요.\n1~2초 후 다시 촬영해 주세요.");
         return;
       }
-      const MAXW = 1024; // 전송용 축소(AI가 스타일을 새로 그리므로 화질 손해 없음)
+      // 전송용 축소(AI가 스타일을 새로 그리므로 화질 손해 없음). 설치판은 사진이 그대로 인쇄되므로 카메라 화질을 남긴다.
+      const MAXW = DESKTOP ? DESKTOP_PHOTO_MAX : 1024;
       const scale = Math.min(1, MAXW / video.videoWidth);
       const cap = document.createElement("canvas");
       cap.width = Math.round(video.videoWidth * scale);
@@ -320,29 +350,34 @@ export default function PosterStudio() {
       c.scale(-1, 1); // 거울 모드(셀카 느낌)
       c.drawImage(video, 0, 0, cap.width, cap.height);
       const blob = await new Promise<Blob | null>((resolve) =>
-        cap.toBlob(resolve, "image/jpeg", 0.85),
+        cap.toBlob(resolve, "image/jpeg", DESKTOP ? 0.92 : 0.85),
       );
       if (!videoRef.current) return;
       if (!blob) {
         setStatus("촬영에 실패했어요.\n다시 시도해 주세요.");
         return;
       }
-      capturedBlobRef.current = blob;
-      if (snapshotURLRef.current) URL.revokeObjectURL(snapshotURLRef.current); // 장시간 운영 대비
-      const url = URL.createObjectURL(blob);
-      snapshotURLRef.current = url;
-      setSnapshotURL(url);
-      setPhase("shot");
-      // 촬영이 끝나면 스트림을 실제로 끈다(6차 감사).
-      streamRef.current?.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-      if (videoRef.current) videoRef.current.srcObject = null;
-      setStatus("");
-      genCountRef.current = 0;
+      keepPhoto(blob);
     } finally {
       shootingRef.current = false;
       setCapturing(false);
     }
+  };
+
+  /* 찍은 사진 한 장을 이번 사진으로 둔다. */
+  const keepPhoto = (blob: Blob) => {
+    capturedBlobRef.current = blob;
+    if (snapshotURLRef.current) URL.revokeObjectURL(snapshotURLRef.current); // 장시간 운영 대비
+    const url = URL.createObjectURL(blob);
+    snapshotURLRef.current = url;
+    setSnapshotURL(url);
+    setPhase("shot");
+    // 촬영이 끝나면 스트림을 실제로 끈다(6차 감사).
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    if (videoRef.current) videoRef.current.srcObject = null;
+    setStatus("");
+    genCountRef.current = 0;
   };
 
   const onRetake = async () => {
@@ -375,7 +410,7 @@ export default function PosterStudio() {
     return () => {
       clearInterval(tick);
       if (spinTextRef.current)
-        spinTextRef.current.textContent = "AI가 그리는 중…";
+        spinTextRef.current.textContent = DESKTOP ? "포스터를 만드는 중…" : "AI가 그리는 중…";   // 설치판에는 AI가 없다
     };
   };
 
@@ -454,7 +489,7 @@ export default function PosterStudio() {
     try {
       const res = await fetch(`${API_BASE}/generate`, {
         method: "POST",
-        headers: { "x-booth-token": BOOTH_TOKEN, ...boothCodeHeaders() },
+        headers: { "x-booth-token": boothToken, ...boothCodeHeaders() },
         body: form,
         signal: ctrl.signal,
       });
@@ -537,33 +572,29 @@ export default function PosterStudio() {
     setBoothOpen(false);
     void onGenerate();
   };
-  const verifyBooth = (code: string) => verifyBoothCode(code, { apiBase: API_BASE, boothToken: BOOTH_TOKEN });
+  const verifyBooth = (code: string) => verifyBoothCode(code, { apiBase: API_BASE, boothToken });
 
-  /* 샘플 모드: 촬영 대신 같은 원화 한 장으로 8개 틀을 만든다. 진짜 생성과 같은 로딩 화면을 장면 5개 동안
-     보인 뒤 결과로 간다. 조판은 로딩 화면 뒤에서 같이 돌린다 — 진짜 생성도 응답을 받은 뒤 로딩 화면이 떠 있는
-     동안 조판한다. 원화는 샘플 모드에서 이 단추를 누를 때만 받는다. */
-  const onSample = async () => {
-    if (!(sampleMode || sampleChoice) || isGeneratingRef.current) return;
-    stopCamera();
+  /* 로딩 화면을 장면 `scenes`개 동안 보이며 그 뒤에서 `build`로 8종을 조판하고 결과로 간다 — 샘플 흐름과 설치판 «포스터 만들기»가
+     같은 순서를 쓴다(2026-11-02 종합감사 — 두 벌이 한쪽만 오류를 삼키며 갈라져 있었다). 진짜 생성은 서버 응답이 끝을 정해 따로다.
+     조판은 장면 시계와 함께 돌고, 재생 중인 대기 영상은 끝까지 보여 준다(10/20). 실패하면 원인을 콘솔에 남기고 화면 알림을 띄운다. */
+  const composeWhileWaiting = async (scenes: number, build: () => Promise<Poster[]>, failLog: string, failMessage: string) => {
     isGeneratingRef.current = true;
     setGenerating(true);
     setStatus("");
     setFailure(null);
-    setWaitSceneLimit(SAMPLE_WAIT_SCENES);
+    setWaitSceneLimit(scenes);
     setSpinning(true);
     const stopElapsed = startElapsed();
-    const waited = new Promise((resolve) => setTimeout(resolve, SAMPLE_WAIT_SCENES * SCENE_MS));
+    const waited = new Promise((resolve) => setTimeout(resolve, scenes * SCENE_MS));
     try {
-      const { default: sampleArt } = await import("./studio/design-sample.webp");
-      const meta = getMeta(mode);
-      meta.tagline = val("tagline") || GENRES[meta.genre].taglines[0];
-      const built = await buildPosters([sampleArt], meta);
+      const built = await build();
       await waited;
-      await sceneEndRef.current?.();   // 진짜 생성과 같이 재생 중인 대기 영상은 끝까지(10/20)
+      await sceneEndRef.current?.();
       applyPosters(built);
       setCompletionId(value => value + 1);
-    } catch {
-      setStatus("샘플 포스터를 불러오지 못했어요.\n다시 눌러주세요.");
+    } catch (e) {
+      console.error(failLog, e);
+      setStatus(failMessage);
     } finally {
       stopElapsed();
       isGeneratingRef.current = false;
@@ -571,6 +602,24 @@ export default function PosterStudio() {
       setSpinning(false);
       setWaitSceneLimit(undefined);
     }
+  };
+
+  /* 샘플 모드: 촬영 대신 같은 원화 한 장으로 8개 틀을 만든다. 진짜 생성과 같은 로딩 화면을 장면 SAMPLE_WAIT_SCENES개 동안
+     보인 뒤 결과로 간다. 원화는 샘플 모드에서 이 단추를 누를 때만 받는다. */
+  const onSample = async () => {
+    if (!(sampleMode || sampleChoice) || isGeneratingRef.current) return;
+    stopCamera();
+    await composeWhileWaiting(DESKTOP ? DESKTOP_WAIT_SCENES : SAMPLE_WAIT_SCENES, async () => {
+      // 설치판 샘플은 설치판이 실제로 만드는 모습이어야 한다(10/28 Bumm님) — 웹의 AI 원화 대신 화면의 «촬영 구도 예시» 사진(지금 고른 개인 · 단체)을
+      // 로컬 합성 그대로 8종에 넣는다. 예시가 승인된 영상이면 «찰칵» 뒤 마지막 장면, 아니면 정지 그림이다(CameraExample.tsx와 같은 규칙).
+      const { default: sampleArt } = DESKTOP
+        ? { default: approvedCameraVideo(mode)?.endStill ?? (mode === "group" ? "/studio/camera-group.webp" : "/studio/camera-student.webp") }
+        : await import("./studio/design-sample.webp");
+      const meta = getMeta(mode);
+      meta.tagline = val("tagline") || GENRES[meta.genre].taglines[0];
+      return buildPosters([sampleArt], meta);
+    }, "[샘플 포스터 실패]", "샘플 포스터를 불러오지 못했어요.
+다시 눌러주세요.");
   };
 
   useEffect(() => {
@@ -601,8 +650,41 @@ export default function PosterStudio() {
     area.appendChild(img);
     document.body.appendChild(area);
     img.onload = () => {
-      window.print();
+      // 설치판: 크로뮴 인쇄 미리보기가 없는 Electron이라 미리보기는 화면(StudioView «인쇄 미리보기»)이 먼저 보이고,
+      // 여기서는 4×6 · 여백 없음으로 Windows 인쇄 창을 연다(desktop/main.mjs). 인쇄 창이 닫히면 인쇄용 노드를 걷는다.
+      // 실패(거부 포함)는 화면 알림으로 알린다 — 사람이 인쇄 창을 닫은 것은 빼고(printFailed). 다음 인쇄가 되면 그 알림만 걷는다.
+      const bridge = desktopBridge();
+      if (DESKTOP && bridge)
+        void bridge.print()
+          .then((result) => {
+            if (printFailed(result)) {
+              console.error("[인쇄 실패]", result.reason);
+              setStatus(DESKTOP_PRINT_FAILED);
+            } else if (result.ok) setStatus((s) => (s === DESKTOP_PRINT_FAILED ? "" : s));
+          })
+          .catch((e) => {
+            console.error("[인쇄 실패] 설치판 창구", e);
+            setStatus(DESKTOP_PRINT_FAILED);
+          })
+          .finally(() => $("printArea")?.remove());
+      else window.print();
     };
+  };
+
+  /* 설치판 «이 사진으로 포스터 만들기»: AI 없이 찍은 사진을 그대로 8종 틀에 넣는다(로컬 합성 — 서버 요청 0건).
+     틀 · 글꼴 · 로고 · 인쇄 규격은 웹과 같은 buildPosters다. 비용이 없으니 횟수 제한도 없다. */
+  const onCompose = async () => {
+    if (!DESKTOP || isGeneratingRef.current) return;
+    const photoURL = snapshotURLRef.current;
+    if (!capturedBlobRef.current || !photoURL) {
+      setStatus("먼저 사진을 찍어 주세요.");
+      return;
+    }
+    // 로컬 합성은 1~2초면 끝나 예전에는 왼쪽 아래 «포스터를 만들고 있어요» 한 줄만 스쳤다(10/27 Bumm님 «성의 없다»). 웹과 같은 로딩 화면(승인된 대기 영상)을
+    // 무작위 장면 둘(DESKTOP_WAIT_SCENES × 8초) 동안 보인 뒤 결과로 간다 — 장면 넘김이 이 화면의 애니메이션이라 «최소 두 바퀴»(COMMON_STANDARDS §27)다.
+    // 조판은 로딩 화면 뒤에서 같이 돌리고, 재생 중인 대기 영상은 끝까지 보여 준다(샘플 흐름과 같은 composeWhileWaiting).
+    await composeWhileWaiting(DESKTOP_WAIT_SCENES, () => buildPosters([photoURL], getMeta(mode)),
+      "[포스터 만들기 실패] 로컬 합성", "포스터를 만들지 못했어요. 다시 눌러 주세요.");
   };
 
   const stopCamera = () => {
@@ -682,7 +764,7 @@ export default function PosterStudio() {
       onSample={onSample}
       onShot={sampleMode ? onSample : onShot}
       onRetake={onRetake}
-      onGenerate={sampleMode ? onSample : onGenerate}
+      onGenerate={DESKTOP ? onCompose : sampleMode ? onSample : onGenerate}
       onPrint={onPrint}
       onNewPerson={onNewPerson}
       onHome={onHome}

@@ -1,0 +1,140 @@
+/* Windows 설치판(src/desktop.ts)만 쓰는 화면 규칙(2026-10-27). main.tsx가 설치판 빌드에서만 붙인다 — 웹 번들에는 들어가지 않는다.
+   웹 화면 · 색 · 글꼴은 그대로 두고, 설치판에만 있는 것을 꾸민다: «설치판 · AI 없이» 표시, 3단계 «PC에 저장», «인쇄 미리보기» 창
+   («사진 불러오기» 단추는 10/28 Bumm님 지시로 걷었다). 2단계 «오늘 촬영할 영화» 창 크기별 배치는 10/31 웹에도 넣으며 studio.css 끝으로 옮겼다. */
+
+/* 머리글 아래 개인정보처리방침 링크 바로 왼쪽(웹의 «↓ 다운로드» 자리 — download-link.css와 같은 자리) — 모든 단계에 늘 보인다.
+   InKY 로고 노랑(#FFE700) 바탕이라 «AI 포스터가 아니다»가 한눈에 보인다. */
+.desktop-badge {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: calc(var(--content-right) + 6.92em + 14px);
+  z-index: 7;
+  font-size: 12px;
+  line-height: 20px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: #ffe700;
+  color: #2b2300;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* 3단계 «PC에 저장» — «이전»과 같은 회색 단추, 글자가 길어 줄바꿈 없이 */
+body[data-desktop] #resultView .result-actions #desktopSaveBtn {
+  flex: 0 0 auto;
+  gap: 8px;
+  white-space: nowrap;
+}
+/* 3단계 단추 줄(«이전 · PC에 저장 · 이 포스터로 출력하기» — 셋은 설치판에만)을 원래 크기로 놓으면 531.8px가 든다(«이전» 148 · «PC에 저장» 148 ·
+   «출력하기» 최소 211.8 · 사이 12 × 2). 그보다 좁은 칸에서는 «출력하기»가 칸 밖으로 삐져나왔다 — PC 1100×640 · 1366×697(현장 노트북 최대화)은 칸이 517.3px라
+   위 8칸 오른쪽 끝보다 14.5px 나갔고, 761~950 폭 창은 화면 옆 밖으로 밀렸다(11/2 창 크기 시험, 반 화면 붙이기가 되게 최소 창을 낮추며 드러남).
+   좁은 칸(532px 미만)에서는 회색 두 단추를 «넉넉한 최소 폭 148px»(result.css) 대신 글자 폭 + 좌우 18px(2단계 «이전»과 같은 여백)로 줄여 한 줄에 넣고,
+   그래도 안 들어가면 «출력하기»만 아랫줄 칸 폭으로 내려간다(넘칠 때만 줄을 바꾼다 — 들어가는 칸은 그대로). 휴대폰 배치(760 이하)는 칸을 재지 않아 그대로다. */
+body[data-desktop] #resultView .result-actions {
+  flex-wrap: wrap;
+}
+@media (min-width: 761px) {
+  body[data-desktop] #resultView .result-actions {
+    container: ps-result-actions / inline-size;
+  }
+}
+@container ps-result-actions (width < 532px) {
+  body[data-desktop] #resultView .result-actions > .back-button {
+    min-width: 0;
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+}
+
+/* 인쇄용 그림(#printArea — PosterStudio.tsx onPrint가 body 끝에 붙이는 1200×1800 포스터)은 화면에는 그리지 않는다.
+   화면 규칙이 없어 문서 끝에 그대로 그려져 문서가 길어지고 세로 스크롤바가 생겼다 — 그만큼 화면 폭이 줄어 «인쇄하기»를 누르면
+   페이지 전체가 왼쪽으로 밀리고 줄어 보였다(10/27 Bumm님, scripts/verify/desktop-print-shift.mjs 재현: 2560 창에서 스크롤바 · 누른 뒤 31장 모두 앱 화면 47.9만 화소가 32단계 넘게 달라짐).
+   인쇄 때는 studio.css @media print가 이 그림만 보이게 한다 — 그래서 화면(@media screen)에서만 숨긴다. */
+@media screen {
+  #printArea {
+    display: none;
+  }
+}
+
+/* 마우스로 연 미리보기에서는 «인쇄하기»의 초점 테두리(cinema.css button:focus-visible — 빨간 3px)를 그리지 않는다(10/27 Bumm님).
+   키보드로 열었거나 창 안에서 키를 누르면 data-pointer가 빠져 다시 보인다(StudioView.tsx openPrintPreview). */
+.print-preview[data-pointer] .primary-button:focus-visible {
+  outline: none;
+}
+
+/* 인쇄 미리보기 — 4×6 인화지(세로 2:3)에 포스터가 여백 없이 놓인 모습. 인쇄 규격(studio.css @media print)과 같다. */
+.print-preview {
+  width: min(560px, 92vw);
+  max-height: 94vh;
+  padding: 26px 28px 24px;
+  border: 0;
+  border-radius: 16px;
+  background: #fff;
+  color: #191919;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+}
+.print-preview::backdrop {
+  background: rgba(10, 12, 16, 0.6);
+}
+.print-preview h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+}
+.print-preview-size {
+  margin: 6px 0 16px;
+  font-size: 14px;
+  color: #555;
+}
+.print-preview-page {
+  height: min(54vh, 520px);
+  aspect-ratio: 2 / 3;
+  margin: 0 auto;
+  background: #fff;
+  border: 1px solid #d9dce3;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
+}
+.print-preview-page img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.print-preview-note {
+  margin: 16px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #555;
+  text-align: center;
+}
+.print-preview-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 18px;
+}
+/* «닫기»는 «인쇄하기»와 같은 높이(52px) · 같은 줄의 가벼운 보조 단추(10/27 Bumm님 «쓸데없이 두껍다»).
+   대화 상자 공통 규칙(style.css «dialog .primary-button» — 위 바깥 여백 20px)이 «인쇄하기»를 20px 내려 단추 줄이 72px가 됐고,
+   «닫기»가 그 높이로 늘어나 «인쇄하기»보다 두껍고 위로 삐져나와 보였다. 그 여백을 없애고 두 단추를 52px 한 줄에 맞춘다. */
+.print-preview-actions .back-button {
+  flex: 0 0 auto;
+  height: 52px;
+  min-height: 0;
+  padding: 0 26px;
+  border: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.print-preview-actions .primary-button {
+  flex: 1;
+  height: 52px;
+  min-height: 0;
+  margin-top: 0;
+  border: 0;
+  font-size: 17px;
+  font-weight: 800;
+  gap: 10px;
+}
+.print-preview-actions .studio-icon {
+  width: 22px;
+  height: 22px;
+}

@@ -1,0 +1,36 @@
+{
+  "source": "public/studio/clapperboard-apple.png",
+  "sourceSize": 160,
+  "resample": "lanczos3 (alpha premultiplied)",
+  "sizes": [
+    16,
+    20,
+    24,
+    32,
+    40,
+    48,
+    64,
+    128,
+    256
+  ],
+  "installerArt": {
+    "scales": [
+      100,
+      125,
+      150,
+      175,
+      200,
+      225,
+      250,
+      300
+    ],
+    "header": [
+      175,
+      53
+    ],
+    "finish": [
+      191,
+      290
+    ]
+  }
+}
