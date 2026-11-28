@@ -23,7 +23,7 @@ InKY Festival(제4회 인천어린이청소년영화제, 2026.11.14. 인천 CGV)
 | [`functions/security-notes.md`](functions/security-notes.md) | 감사마다 의존성 보안 권고를 어떻게 처리했는지. 11/1 `overrides`(고친 판 하한) · npx 배포 도구는 app.md |
 
 ## 정체성
-- **위치**: `D:\Projects\inky-festival\poster-studio`
+- **위치**: `D:\Projects\edutogether\inky-festival\poster-studio`
 - **스택**: TypeScript + React 19 + Vite로 빌드한 프론트엔드(소스 `src/`, 배포는 산출물 `dist/`) + Firebase Cloud Functions(`functions/`, OpenAI 이미지 생성 전담). 2026-09-09 머지 전에는 번들러 없는 정적 ES모듈이었다. 서버는 여전히 없다 — 교육청 MDM 노트북이 설치를 못 받을 수 있어 "주소만 열면 되는" 방식이다.
 - **주소**: **`https://poster.edutogether.kr`**(2026-09-10부 정식 — 안내문·QR을 새로 만들 때 쓰는 주소). **`https://poster-studio.web.app`도 계속 살아 있다** — 이미 나간 링크가 죽으면 안 되므로 없애지 않는다. 두 주소는 같은 것을 서빙하고, CI가 배포마다 둘 다 확인한다(app.md «앱»). 🟢
 - **배포처**: Firebase Hosting + Cloud Functions `posterStudio`(asia-northeast3). Firebase 프로젝트는 `inky-poster-studio` 하나뿐이다.
