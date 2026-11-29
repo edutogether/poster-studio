@@ -1,5 +1,38 @@
 # HANDOFF_CURRENT — Poster Studio 공통 인계 문서
 
+## 2026-11-26 13:58 Codex 인계 (보낸 세션: Poster Studio)
+### 저장소
+- 폴더 `D:\Projects\inky-festival\poster-studio` · 가지 `main` · HEAD `8ab600952328c1e298760c37551d47c7dd520e78`
+- 원격보다 앞선 커밋: 없음(`origin/main`과 같음)
+- 미커밋 변경(내 것, 보존): `_docs/ops/HANDOFF_CURRENT.md` 하나 — 이 인계 절을 넣은 것. 그 밖의 작업 트리는 깨끗함, stash 없음
+- 원격에 없는 로컬 가지 커밋(옛 시험 · 병합 연습, 보존): `audit-fix-20261102` 2 · `desktop-audit-20261102` 8 · `manual-20261102` 1 · `merge-trial-20261103` 2 · `merge-trial2-20261104` 3 · `web-fix-20261102` 1 (`origin`의 어느 가지에도 없음. main에 합칠 대상으로 보지 말 것)
+- 워크트리 86개 등록(대부분 `%TEMP%` 아래 옛 배포 · 비교 사본). 임시 폴더 쪽은 파일이 지워진 상태(` D`)로 보이고 수정된 추적 파일은 없음(추적 밖은 `node_modules` · `.cache`뿐). 정리(`git worktree prune` · 삭제)는 하지 않음
+- 커밋하지 않은 산출물: `desktop/out/Poster Studio Setup.exe`(158,957,331바이트, SHA-256 `8fbf23174bad785ad87c51a19bd1eeedda8d41ce40e1586dfb3daa9164554846`) — 지금 공개 중인 파일과 같음
+### 지금 상태
+- 진행 중인 일: 없음. 멈춘 지점: Cloud Functions nodejs26 배포 · 라이브 확인 · CHANGELOG까지 끝(`8ab6009`)
+- 바로 다음 한 단계: 새 지시를 기다린다(예정된 일은 2026-12-31 분기 종합감사 하나)
+- 최근 끝난 것: 의존성 전부 최신화(11/19) · 설치판 Electron 45 설치 3종 확인 뒤 공개 교체(11/20) · RULES R-1~R-46 · RUNBOOK 11절(11/22) · Functions nodejs26(11/24)
+- 확인하지 못한 것: nodejs26 배포 뒤 실제 AI 생성(`/generate` 성공 — 실비라 누르지 않음) · 예약 함수 `keepWarm` · `cleanupOldCountersSchedule`의 nodejs26 실행 로그 · 새 설치판의 실물 카메라 · 인화기 동작
+### Bumm님 결정을 기다리는 것
+- 이 세션이 올려 둔 질문은 없음. 다만 11/16 «설명서 새 판을 납품 폴더로 옮길지»는 팀장이 여쭙기로 한 것이고 답을 받았는지 이 세션은 모름(HANDOFF 11/16 항목)
+### 절대 하면 안 되는 것 · 최근 잘못된 대처
+- 라이브에서 «생성» 누르기 · 부하테스트 · 부스 토큰만 따로 바꾸기 · `ALLOWED_ORIGINS` 옛 주소 제거 · 이름 · 출연진을 서버로 보내기 · `functions/`에서 `npm audit fix --force`(전부는 `.claude/rules/app.md` «절대 하면 안 되는 것»)
+- 잘못(11/24): «배포는 승인 뒤» 지시였는데 `main`에 push해 CI 자동 배포가 시작될 뻔함 → 시험 중에 `gh run cancel`로 멈추고 승인 뒤 `gh run rerun`. 맞는 대처: 배포 승인이 따로면 가지에 올리거나 push 전에 승인을 받는다(`main` push = 배포)
+- 잘못(11/20): 설치기 확인 도구를 관리자 권한 없이 돌려 전부 «걸림» → `scripts/verify/run-hidden.ps1`로 감싸 돌린다(RUNBOOK §6)
+- 잘못(11/24): «메시지가 배달 안 됐다»는 말씀에 알림함만 보고 «없다»고 되풀이함 → 팀장 세션 기록을 직접 읽어 확인한다
+### 승인 범위
+- 승인해 둔 것: 없음(남아 있는 승인 없음). 11/20 공개 설치 파일 교체 · 11/24 nodejs26 배포 승인은 각 그 한 건으로 끝남
+- push · 병합 · 배포 · 공개 파일 교체 · Firestore/Storage 쓰기 · 태그 이동 · 워크트리/가지 삭제는 모두 새 승인이 필요
+### 먼저 읽을 원문
+- `AGENTS.md` · `.claude/rules/app.md` · `_docs/RULES.md`(R-1~R-46, 특히 R-5 · R-11 · R-12 · R-16 · R-38 · R-40) · `_docs/RUNBOOK.md`(§2 시험 · §3 배포 · §4 라이브 확인 · §6 설치판) · `_docs/ops/HANDOFF_CURRENT.md` · `_docs/CHANGELOG.md`
+- 되돌릴 자리(최근 태그): `poster-studio-freeze-20261124-pre-functions-node26`
+### 비밀값
+- Secret Manager(프로젝트 `inky-poster-studio`): `OPENAI_API_KEY` · `BOOTH_TOKEN` · `KAKAO_REST_API_KEY` · `KAKAO_CLIENT_SECRET`
+- GitHub Actions secrets: `FIREBASE_SERVICE_ACCOUNT` · `BOOTH_CODE`
+- 부스 코드 켜고 끄는 절차 · 값은 비공개 운영 문서에만 있음(이 저장소에 쓰지 않음)
+
+- 같은 내용을 우편함 `D:\Projects\_inbox\Poster Studio.md` 맨 아래에도 적었다(우편함은 Git에 올리지 않음).
+
 ## 2026-11-17(화) — 기본 가지 master → main
 
 - 가지 이름을 `main`으로 바꿨다(CHANGELOG 11/17). 배포는 `main` push → CI. 아래 옛 항목의 «master»는 그때 이름이다.
