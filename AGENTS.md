@@ -23,6 +23,17 @@
 
 현재 앱 상태·승인은 `_docs/ops/HANDOFF_CURRENT.md`, 금지·운영 제약은 `.claude/rules/app.md`, 마일스톤과 변경 범위는 `_docs/intents/README.md` 및 해당 intent에서 확인한다. 행사 장애 대응은 `_docs/ops/runbook.md`를 따른다. 과거 README의 템플릿 개수를 현재 설계로 간주하지 않는다.
 
+## 할 일에 따른 규칙 파일 (2026-11-29 문서 덜어내기)
+
+`.claude/rules/app.md`는 늘 필요한 규칙과 **목차**만 담는다. 그 일을 하기 전에 아래 파일을 직접 연다(`.claude/rules/`, Codex는 `paths:` 자동 로드가 없다 — 읽기만 하고 고치지 않는다).
+
+- 주소 · CORS · 진입 HTML · 공유 카드 · 파비콘: `domains-share.md` / 사진 · 개인정보 · Firestore · 현장 의견: `privacy-feedback.md`
+- `functions/` · 한도 · 부하테스트 · AI 지시문: `server.md` / 배포 · CI · 의존성 · 캐시 · 로컬 배포: `deploy.md`
+- 대기 영상: `waiting-video.md` / 촬영 예시 영상 · 화면 알림: `camera-video.md` / 움직임: `motion.md`
+- 동작 스위치 · 스플래시 · 글꼴 · 부스 코드: `studio-mode.md` / 느린 망: `performance.md`
+- 화면 배치: `layout.md` / 다운로드 · 설치 파일 공개: `download.md` / Windows 설치판: `desktop.md`
+- 포스터 그리기: `poster-render.md` / 검사 만들기: `verify-gates.md`
+
 ## 구조·데이터 보호
 
 - React·TypeScript·Vite의 `src/`를 `dist/`로 빌드한다. 브라우저가 촬영·canvas 합성·인쇄를 맡고 `functions/index.js`가 OpenAI 생성 중계를 맡는다. 1200×1800 포스터·4×6 인화 규격과 승인된 출력 조판을 보호하며 변경은 현재 원장의 승인 범위 안에서만 수행한다.
