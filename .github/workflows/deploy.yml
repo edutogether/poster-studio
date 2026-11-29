@@ -67,7 +67,7 @@ jobs:
             echo "이전 커밋($BEFORE)을 못 찾는다 — 배포한다."
             echo "code=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          FILES=$(git diff --name-only "$BEFORE" "$SHA")
+          FILES=$(git -c core.quotepath=false diff --name-only "$BEFORE" "$SHA")
           echo "바뀐 파일:"; echo "$FILES" | sed 's/^/  /'
           if [ -z "$FILES" ]; then
             echo "바뀐 파일이 0개다 — 판정할 대상이 없으므로 배포한다."

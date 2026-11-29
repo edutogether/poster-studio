@@ -45,6 +45,7 @@ function run(files, env = {}) {
   git(repo, 'config', 'user.email', 'test@example.invalid');
   git(repo, 'config', 'user.name', 'test');
   git(repo, 'config', 'core.autocrlf', 'false');
+  git(repo, 'config', 'core.quotepath', 'true'); // git 기본값(CI와 같게) — 이 PC 설정에 기대지 않는다
   fs.writeFileSync(path.join(repo, 'base.txt'), 'base\n');
   git(repo, 'add', '-A');
   git(repo, 'commit', '-qm', 'base');
@@ -112,6 +113,10 @@ test.each([
   ['시험 + 정적 자산 → 배포', ['test/a.test.js', 'public/boot-splash.js'], {}, 'true'],
   ['test로 시작하는 다른 이름(tests/ · testing.js) → 배포', ['tests/a.js', 'testing.js'], {}, 'true'],
   ['functions/ 안 test가 아닌 폴더(functions/tests/) → 배포', ['functions/tests/a.js'], {}, 'true'],
+  // 한글 파일 이름: git 기본 출력은 따옴표 붙은 8진 표기라 패턴에 안 맞아 문서 커밋이 배포됐다(2026-11-29 실행 46266714845).
+  ['한글 이름 문서만(_docs/slim/판정표.md) → 건너뜀', ['_docs/slim/판정표.md'], {}, 'false'],
+  ['한글 이름 웹 자산 → 배포', ['public/안내.txt'], {}, 'true'],
+  ['행사 날 · 한글 이름 설치판 파일만 → 건너뜀', ['desktop/안내.txt'], { FAKE_TODAY: '2026-11-14' }, 'false'],
   ['행사 날인데 날짜를 못 읽음 · 설치판만 → 배포', DESKTOP, { FAKE_TODAY: '2026-11-14', FAKE_DATE_FAIL: '1' }, 'true'],
   ['행사 날 · 수동 실행 · 설치판만 → 배포(이전 커밋을 모름)', DESKTOP, { FAKE_TODAY: '2026-11-14', EVENT_NAME: 'workflow_dispatch' }, 'true'],
   ['행사 날 값이 비어 있음 · 설치판만 → 배포', DESKTOP, { FAKE_TODAY: '', EVENT_DAY: '' }, 'true'],

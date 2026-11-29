@@ -78,7 +78,7 @@
 ## 명령
 - 🟠 `npm run typecheck`는 TypeScript 7(7.0.2)로 돈다 — typescript-eslint를 쓰지 않아 걸림이 없다. jsdom 31은 video 소리 바꿈 알림을 `setImmediate`로 대기열에 올리고 `style.zoom`을 소수 6자리로 적는다:
   타이머 개수 시험은 `vi.advanceTimersByTime(0)`으로 그 몫을 비운 뒤 세고, zoom 시험은 `toBeCloseTo(…, 5)`로 견준다(일부러 깨뜨려 빨간불 확인, 2026-11-19).
-- 테스트: `cd functions && npm test`(143개) / 저장소 루트에서 `npm test`(776개) — 둘 다 vitest(2026-11-16)
+- 테스트: `cd functions && npm test`(143개) / 저장소 루트에서 `npm test`(779개, 2026-11-29) — 둘 다 vitest(함수 쪽 개수는 2026-11-16)
 - 린트: `cd functions && npm run lint` / 루트에서 `npm run lint`
 - 타입: 루트에서 `npm run typecheck` (TS strict)
 - 빌드: 루트에서 `npm run build` → `dist/`
