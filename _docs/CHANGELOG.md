@@ -1,5 +1,10 @@
 # CHANGELOG — Poster Studio
 
+## 2026-11-29(일) — 저절로 읽히는 문서 덜어내기 (§42, 지시 Bumm님 · 팀장 전달)
+
+- `.claude/rules/app.md` 993 → 177줄, 저장소의 항상 읽히는 문서 1,234줄 · 204 KB → 418줄 · 55 KB. 규칙은 문장 그대로 `paths:` 규칙 파일 14개로 옮겼고 `app.md`에 목차(`f3c4524`). 삭제한 문장 없음, 코드 · 화면 변경 없음.
+- 확인: `doc_slim_check` 10/10, 전 · 후 전수 시험 248문제 246 → 246, 퇴보 0(1건은 5회 재시험 전 4/5 · 후 5/5). 판정표 `_docs/slim/판정표.md`.
+
 ## 2026-11-24(화) — Cloud Functions 런타임 nodejs24 → nodejs26 (§36, 지시 팀장 전달)
 
 - Google Cloud Functions 릴리스 노트 2026-11-23 «Support for the Node.js 26 runtime is in General Availability (GA).» · Firebase CLI 15.37.0이 nodejs26 지원. `functions/package.json`(과 잠금 파일 머리)의 `engines.node`를 "24" → "26"으로 바꿨다(`firebase.json`에는 runtime 줄이 없고 engines가 정한다). 되돌릴 자리: 태그 `poster-studio-freeze-20261124-pre-functions-node26`.
