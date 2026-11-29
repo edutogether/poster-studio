@@ -223,7 +223,7 @@ paths:
   - `desktop/build/make-assets.mjs`가 크기(16 · 20 · 24 · 32 · 40 · 48 · 64 · 128 · 256)마다 원본에서 따로 Lanczos3로 다시 뜬다(알파를 곱한 값으로).
     256만 원본보다 커서 1.6배 확대다(가장자리가 조금 부드럽다). 앱 · 바로가기 · 작업 표시줄 · 창 · 설치 파일 · 설치기 · 제거기가 같은 `icon.ico`다.
   - 웹 파비콘(InKY 노란 카메라)은 그대로다 — 설치판만 슬레이트다.
-- **첫 화면 «↓ 다운로드»**(`src/studio/DownloadMenu.tsx`): 1단계에만 있고, 설치판에서는 숨긴다. 메뉴는 «Poster Studio 설치» 하나다(Voice Cinema는 설치판을 만들지 않는다 — 10/27 정정).
+- **첫 화면 «↓ 다운로드»**(`src/studio/DownloadLink.tsx`): 1단계에만 있고, 설치판에서는 숨긴다. 메뉴는 «Poster Studio 설치» 하나다(Voice Cinema는 설치판을 만들지 않는다 — 10/27 정정).
   - 방침 링크 바로 왼쪽에 같은 글자 · 색으로 둔다. 방침 링크는 1화소도 옮기지 않는다.
   - 평범한 링크라 누르기 전 설치 파일 요청은 0건이다. prefetch · preload · 서비스워커를 쓰지 않는다.
   - `scripts/verify/download-button-probe.mjs`가 전/후 화소(단추 밖 0)와 네트워크 기록을 잰다.
