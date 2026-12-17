@@ -1,5 +1,10 @@
 # CHANGELOG — Poster Studio
 
+## 2026-12-18(금) — 배포 도구 firebase-tools 15.37.0 → 16.0.1 (지시 대표님 · 팀장 전달)
+
+- `deploy.yml` `FIREBASE_TOOLS` 한 줄(`c0c4025`), 배포 계정에 `roles/serviceusage.serviceUsageConsumer`(팀장 처리, 읽어서 확인). 되돌릴 자리 태그 `poster-studio-freeze-20261218-pre-fbtools16-ci`.
+- 확인: 로컬 검사 전부 통과(779 · 143), 수동 실행 [50187386939](https://github.com/edutogether/poster-studio/actions/runs/50187386939)에서 functions · hosting 배포 성공, 403 · 권한 거절 0건, 부스 토큰 스모크 400(기대값), 라이브 두 주소 200. 함수는 코드 변화가 없어 «Skipped (No changes detected)».
+
 ## 2026-11-29(일) — 저절로 읽히는 문서 덜어내기 (§42, 지시 Bumm님 · 팀장 전달)
 
 - `.claude/rules/app.md` 993 → 177줄, 저장소의 항상 읽히는 문서 1,234줄 · 204 KB → 418줄 · 55 KB. 규칙은 문장 그대로 `paths:` 규칙 파일 14개로 옮겼고 `app.md`에 목차(`f3c4524`). 삭제한 문장 없음, 코드 · 화면 변경 없음.
