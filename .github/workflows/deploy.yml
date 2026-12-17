@@ -27,7 +27,7 @@ concurrency:
 # 배포 도구(firebase-tools)는 잠금 파일에 두지 않고 쓰는 자리에서 정확한 판을 npx로 부른다
 # (_shared/CONVENTIONS.md §3.7, 2026-11-01 Bumm님 결정). 판을 올릴 때는 이 한 줄만 바꾼다 — 범위·@latest 금지.
 env:
-  FIREBASE_TOOLS: firebase-tools@15.37.0
+  FIREBASE_TOOLS: firebase-tools@16.0.1
   # 행사 당일(한국 시간)에는 설치판(desktop/)만 바뀐 커밋이 웹 · 서버 함수를 다시 배포하지 않는다(2026-11-04 Bumm님 결정 3 ①, F-3-2).
   # 판정은 아래 changes 잡. 다른 날은 지금과 같고, 11/15부터는 저절로 꺼진다.
   EVENT_DAY: '2026-11-14'

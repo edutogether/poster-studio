@@ -77,7 +77,7 @@
 - **순서**
   1. 이 체크아웃에서 바로 빌드하지 않는다(CRLF). `git -c core.autocrlf=false worktree add --detach <폴더> <커밋>`로 LF 사본을 만든다
   2. 되돌릴 자리부터: 지금 라이브를 30일 채널 `rollback-<날짜>`로 `hosting:clone` → **확인**: 채널 주소가 열림
-  3. 사본에서 `npm ci && npm run build`, `npx --yes firebase-tools@15.37.0 deploy --only hosting`
+  3. 사본에서 `npm ci && npm run build`, `npx --yes firebase-tools@16.0.1 deploy --only hosting`
   4. `node scripts/ci/run-workflow-step.mjs`로 `deploy.yml`의 배포 후 확인 단계를 그대로 돌리고 `dist-vs-live.mjs`로 바이트 대조 → **확인**: 모두 통과
 - **끝나면 남길 것**: CHANGELOG 한 줄(승인 근거 · 커밋 · 롤백 채널 이름)
 - **막히면**: 상세 절차는 `_docs/ops/runbook.md` §9.

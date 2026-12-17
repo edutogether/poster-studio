@@ -52,7 +52,7 @@
 | R-36 | 2026-11-03 | 알림 · 3단계 | 화면 알림은 가운데에 잠깐 떴다 사라진다. 휴대폰 3단계 포스터 줄은 좌우로만 움직인다 | «왼쪽 구석은 보이지 않는다» · «위아래로 쓸데없이 움직여 혼란» | `scripts/verify/status-toast-probe.mjs` | 유효 |
 | R-37 | 2026-10-08 | 외부 도구 | Bumm님 Chrome이나 돈이 드는 외부 도구를 새로 쓰기 전에 팀장에게 «무엇을 · 몇 분/몇 장 · 비용» 한 줄을 보낸다. 쓰던 탭 · 대화 · 입력칸은 건드리지 않는다 | «적어도 보고하고 시작해라» | 직접 열어 확인(문서 · 운영 규칙이라 자동으로 잴 수 없음) | 유효 |
 | R-38 | 2026-09-22 | 확인 방법 | 브라우저 확인의 기본은 세션 자신의 브라우저(내부 · 헤드리스)다. 확인하려고 라이브에서 «생성»을 누르지 않는다(실비 $0.05) | 출처: app.md «자주 틀리는 것» (대표 2026-09-22) | 직접 열어 확인 | 유효 |
-| R-39 | 2026-11-01 | 배포 도구 | firebase-tools는 잠금 파일에 두지 않고 `npx --yes firebase-tools@15.37.0`으로 쓴다(`deploy.yml`의 `FIREBASE_TOOLS` 한 곳) | 출처: app.md «절대 하면 안 되는 것» (Bumm님 11/1 결정) | `deploy.yml` | 유효 |
+| R-39 | 2026-11-01 | 배포 도구 | firebase-tools는 잠금 파일에 두지 않고 `npx --yes firebase-tools@15.37.0`으로 쓴다(`deploy.yml`의 `FIREBASE_TOOLS` 한 곳) | 출처: app.md «절대 하면 안 되는 것» (Bumm님 11/1 결정) | `deploy.yml` | 대체됨 → R-52 |
 | R-40 | 2026-09-09 | 배포 · 롤백 | 수동 `firebase deploy`는 하지 않는다(예외: keepWarm · GitHub 정지 중 로컬 배포). 되돌릴 때도 CI 경로(`git revert -m 1` + push). PR은 사람이 머지 버튼을 누른다 | 출처: app.md «자주 틀리는 것» (팀장 9/9 확정) | 직접 열어 확인(문서 · 운영 규칙이라 자동으로 잴 수 없음) | 유효 |
 | R-41 | 2026-11-17 | 가지 이름 | 기본 가지는 `main`이다(`master`에서 바꿈). 명령에 `master`를 넣지 않는다 | 출처: app.md (Bumm님 지시 11/17) | `deploy.yml`의 `branches: [main]` | 유효 |
 | R-42 | 2026-11-04 | 행사 당일 배포 | 행사 당일(11/14)에는 바뀐 파일이 전부 `desktop/`인 커밋도 배포를 건너뛴다(그날 설치판만 낼 때는 문서를 따로 커밋) | 출처: app.md «CI» (Bumm님 11/4 결정 3 ①) | `test/deploy-filter-step.test.js` | 유효 |
@@ -65,3 +65,4 @@
 | R-49 | 2026-11-29 | 옛 worktree 정리 2차 | HEAD가 origin/main에 들어 있고 `git status --porcelain`이 « D »(지워진 추적 파일)뿐인 것만 `git worktree remove --force`를 허락한다. M · ??가 하나라도 있으면 남긴다. 가지는 지우지 않고, main에 없는 커밋이 있는 8개는 손대지 않는다 | 대표님 승인(팀장 전달 11/29) | 직접 열어 확인 | 유효 |
 | R-50 | 2026-11-29 | 옛 worktree 정리 3차 | HEAD가 origin/main에 있고 « D » · ??뿐이며 ?? 경로가 전부 `.cache/` · `node_modules/` · `functions/node_modules/` 아래인 것만 `--force`로 지운다(그 밖에 새 파일이 하나라도 있으면 남김). 가지는 유지, main에 없는 커밋 8개는 손대지 않는다 | 대표님 승인(팀장 전달 11/29) | 직접 열어 확인 | 유효 |
 | R-51 | 2026-12-06 | OpenAI 한도 | OpenAI 조직 강제 한도는 US$20/월(알림 25% $5 · 90% $18, 자동 충전 $5→$10 월 최대 $100). 다음에 큰 행사로 쓰기 전에 한도를 먼저 다시 올리고 알림을 맞춘다(한도는 모든 알림보다 커야 저장됨 — 하루 상한 약 $203) | 대표님 12/6 한도 변경(팀장 전달) | 직접 열어 확인(문서 · 운영 규칙이라 자동으로 잴 수 없음) | 유효 |
+| R-52 | 2026-12-18 | 배포 도구 | firebase-tools는 잠금 파일에 두지 않고 `npx --yes firebase-tools@16.0.1`로 쓴다(`deploy.yml`의 `FIREBASE_TOOLS` 한 곳). 16부터 `--project` 요청에 `serviceusage.services.use`가 필요해 CI 배포 계정에 `roles/serviceusage.serviceUsageConsumer`가 있어야 한다(IAM은 팀장이 처리, 이 세션은 바꾸지 않는다). 배포가 실패하면 판만 15.37.0으로 되돌린다 | 대표님 12/18 «⭐더하고 올려»(팀장 전달, COMMON_STANDARDS §36) | `deploy.yml` 판 확인 단계 | 유효 |

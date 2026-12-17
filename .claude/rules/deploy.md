@@ -29,7 +29,8 @@ paths:
 
 ## 이 앱에서 절대 하면 안 되는 것
 - **`npm audit fix --force`를 `functions/`에서 돌리지 않는다.** firebase-functions 메이저 다운그레이드를 유발한다.
-- 🟠 **배포 도구(firebase-tools)는 잠금 파일에 두지 않는다 — CI·로컬 배포 모두 `npx --yes firebase-tools@15.37.0`**(2026-11-01 Bumm님 결정, `_shared/CONVENTIONS.md` §3.7).
+- 🟠 **배포 도구(firebase-tools)는 잠금 파일에 두지 않는다 — CI·로컬 배포 모두 `npx --yes firebase-tools@16.0.1`**(2026-11-01 Bumm님 결정, `_shared/CONVENTIONS.md` §3.7).
+  🔴 **16부터 `--project`가 있으면 요청에 `x-goog-user-project` 헤더가 붙어, CI 배포 계정(`github-actions-deploy@inky-poster-studio`)에 `serviceusage.services.use`가 필요하다** — 2026-12-18 `roles/serviceusage.serviceUsageConsumer`를 더했다(대표님 결정, 팀장 처리). 이 역할을 걷으면 배포가 403(USER_PROJECT_DENIED)으로 멈춘다(RULES R-52).
   판은 `deploy.yml` 맨 위 `FIREBASE_TOOLS` 한 곳이다. 설치 스크립트는 끈다(`npm_config_ignore_scripts=true`). `tools/deploy/`(firebase-tools만 담은 잠금 파일)는 지웠다 —
   firebase-tools가 고친 판이 없는 옛 minimatch(3·5·6·9)를 끌고 와 Dependabot 알림 #88 · #90이 닫히지 않았기 때문이다. 대가: 하위 의존성은 실행할 때마다 정해지고 Dependabot이 추적하지 않는다.
   🔴 firebase-tools 아래에 minimatch 11을 `overrides`로 덮지 않는다 — `fsAsync`·`superstatic`이 «m is not a function»으로 깨져 배포가 멈춘다(§3.7).
@@ -78,7 +79,7 @@ paths:
   되돌리기는 그 채널을 `live`로 다시 복제하는 것이다. 10/15에 실제로 되돌렸다가 다시 냈다.
 - 🔴 **부스 코드 스위치가 켜진 뒤에는 functions를 로컬에서 그냥 내지 않는다**(지금은 쓰지 않음 — 10/23 확정, 다시 켤 때를 위해 남겨 둠). CI의 «부스 코드 설정» 단계가 매 배포마다 환경 파일을 만든다.
   그 파일 없이 내면 켜 둔 스위치가 빠질 수 있다. 비공개 운영 문서 절차로 같은 파일을 먼저 만들거나, 멈추고 보고한다.
-- 배포 도구는 CI와 같은 판 `npx --yes firebase-tools@15.37.0`(`deploy.yml`의 `FIREBASE_TOOLS`)을 쓴다. 이 컴퓨터 전역의 `firebase`(15.22.4)를 쓰지 않는다.
+- 배포 도구는 CI와 같은 판 `npx --yes firebase-tools@16.0.1`(`deploy.yml`의 `FIREBASE_TOOLS`)을 쓴다. 이 컴퓨터 전역의 `firebase`를 쓰지 않는다(판이 따로 움직인다).
 
 ## CI — 문서만 고친 커밋은 배포를 건너뛴다 (2026-09-10, COMMON_STANDARDS §23)
 - 워크플로가 **하나**라 테스트·배포가 같은 파일에 있다. 그래서 `on.push.paths-ignore`를
