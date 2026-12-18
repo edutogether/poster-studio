@@ -7,6 +7,7 @@
 - 같은 날 `firebase-functions` 7.4.0 → 7.4.1(`3d2f660`, §36): 143 시험 · 린트 통과, 함수 3개 갱신 · hosting 배포 성공([실행](https://github.com/edutogether/poster-studio/actions/runs/50187992730)), 스모크 400(기대값), 라이브 두 주소 200.
 - 같은 날 `npm audit fix`(`823e4ba`, 잠금 파일만 · 올림만): 루트 2 → 0 · functions 5 → 0건, 779 · 143 통과, 함수 3개 · hosting 배포 성공([실행](https://github.com/edutogether/poster-studio/actions/runs/50188689217)), 스모크 400, 라이브 두 주소 200. 설치판 `desktop/`(14건)은 이번 범위 밖.
 - 같은 날 설치판 `desktop/` audit 14 → 0건(치명 1 · 높음 1 포함, 판은 올림만): `npm audit fix` + `overrides`(`tar ^8.1.9` · `@electron/asar ^4.3.4` · app-builder-lib의 `semver ^7.8.6` · temp의 `rimraf ^6.1.5` — temp는 쓰지 않는 squirrel 대상 전용). 설치기 빌드 성공, 만든 `win-unpacked`로 앱 탐침 44건 통과. 설치 · 공개 파일 교체는 하지 않았다.
+- 🟢 **설치판 3.6.6 공개 교체(팀장 승인)**: `08950fa`, 158,296,979바이트 · SHA-256 `d56eb040fee99dcce641820aa71a696e9463a084f5e1c6b84af95e09a9f1237d`. 이 PC에서 조용한 설치(`/S`) → 등록(3.6.6 · 조용한 제거 명령 포함) · 바탕화면 · 시작 메뉴 바로가기 확인 → 숨긴 창 실행 43/44(1건은 숨긴 창에 창 제목이 없는 것 · 화면 캡처는 뺌) → 조용한 제거 뒤 폴더 · 등록 · 바로가기 · 앱 데이터 남은 것 0. 화면 설치 단계(묻는 창 · 진행 화면)는 이번에 보지 않았다. 공개 뒤 `download-live.mjs` 26건 통과. 판 번호는 지시대로 3.6.6 — `app-version.mjs`는 앱과 무관한 `feat` 2건(`527c4e6` 편집판 · `4105cc0` functions)까지 세어 3.8.5를 낸다. 부스 기기에는 깔지 않았다.
 
 ## 2026-11-29(일) — 저절로 읽히는 문서 덜어내기 (§42, 지시 Bumm님 · 팀장 전달)
 
