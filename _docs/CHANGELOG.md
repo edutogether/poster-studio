@@ -4,6 +4,7 @@
 
 - `deploy.yml` `FIREBASE_TOOLS` 한 줄(`c0c4025`), 배포 계정에 `roles/serviceusage.serviceUsageConsumer`(팀장 처리, 읽어서 확인). 되돌릴 자리 태그 `poster-studio-freeze-20261218-pre-fbtools16-ci`.
 - 확인: 로컬 검사 전부 통과(779 · 143), 수동 실행 [50187386939](https://github.com/edutogether/poster-studio/actions/runs/50187386939)에서 functions · hosting 배포 성공, 403 · 권한 거절 0건, 부스 토큰 스모크 400(기대값), 라이브 두 주소 200. 함수는 코드 변화가 없어 «Skipped (No changes detected)».
+- 같은 날 `firebase-functions` 7.4.0 → 7.4.1(`3d2f660`, §36): 143 시험 · 린트 통과, 함수 3개 갱신 · hosting 배포 성공([실행](https://github.com/edutogether/poster-studio/actions/runs/50187992730)), 스모크 400(기대값), 라이브 두 주소 200.
 
 ## 2026-11-29(일) — 저절로 읽히는 문서 덜어내기 (§42, 지시 Bumm님 · 팀장 전달)
 
