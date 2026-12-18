@@ -6,6 +6,7 @@
 - 확인: 로컬 검사 전부 통과(779 · 143), 수동 실행 [50187386939](https://github.com/edutogether/poster-studio/actions/runs/50187386939)에서 functions · hosting 배포 성공, 403 · 권한 거절 0건, 부스 토큰 스모크 400(기대값), 라이브 두 주소 200. 함수는 코드 변화가 없어 «Skipped (No changes detected)».
 - 같은 날 `firebase-functions` 7.4.0 → 7.4.1(`3d2f660`, §36): 143 시험 · 린트 통과, 함수 3개 갱신 · hosting 배포 성공([실행](https://github.com/edutogether/poster-studio/actions/runs/50187992730)), 스모크 400(기대값), 라이브 두 주소 200.
 - 같은 날 `npm audit fix`(`823e4ba`, 잠금 파일만 · 올림만): 루트 2 → 0 · functions 5 → 0건, 779 · 143 통과, 함수 3개 · hosting 배포 성공([실행](https://github.com/edutogether/poster-studio/actions/runs/50188689217)), 스모크 400, 라이브 두 주소 200. 설치판 `desktop/`(14건)은 이번 범위 밖.
+- 같은 날 설치판 `desktop/` audit 14 → 0건(치명 1 · 높음 1 포함, 판은 올림만): `npm audit fix` + `overrides`(`tar ^8.1.9` · `@electron/asar ^4.3.4` · app-builder-lib의 `semver ^7.8.6` · temp의 `rimraf ^6.1.5` — temp는 쓰지 않는 squirrel 대상 전용). 설치기 빌드 성공, 만든 `win-unpacked`로 앱 탐침 44건 통과. 설치 · 공개 파일 교체는 하지 않았다.
 
 ## 2026-11-29(일) — 저절로 읽히는 문서 덜어내기 (§42, 지시 Bumm님 · 팀장 전달)
 

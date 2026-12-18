@@ -36,6 +36,7 @@ paths:
   🔴 firebase-tools 아래에 minimatch 11을 `overrides`로 덮지 않는다 — `fsAsync`·`superstatic`이 «m is not a function»으로 깨져 배포가 멈춘다(§3.7).
 - 🟠 **루트·functions의 `overrides`는 2026-11-19 의존성 최신화로 걷었다**(§36). 위쪽 최신판(eslint 10.15 · firebase-admin 14.5 · express 5.3)이 고친 판을 직접 끌어와 uuid · glob 항목은 아예 사라졌고,
   qs 6.16.2 · minimatch 11.0.9가 그대로 깔린다(`npm ls`로 확인, 양쪽 `npm audit` 0건). 다시 알림이 생기면 그때 고친 판을 `overrides`로 끌어올린다.
+  - 🟠 **설치판 `desktop/`의 `overrides`(2026-12-18, audit 14 → 0)**: `tar ^8.1.9` · `@electron/asar ^4.3.4` · `app-builder-lib`의 `semver ^7.8.6` · `temp`의 `rimraf ^6.1.5`. npm이 권하는 해법은 electron-builder를 낮추는 것이라 쓰지 않았다. `temp`(squirrel 대상 전용)의 rimraf 6은 옛 콜백 방식과 달라, squirrel 대상을 쓰게 되면 다시 본다(지금은 `nsis`만). electron-builder를 올리면 이 넷이 아직 필요한지 먼저 본다.
   - **설치판 `desktop/`도 `minimatch ^11.0.1`(11.0.4)**(2026-11-04, 알림 #92). 끌어오는 것은 빌드 도구뿐이다(electron-builder 26.18.0 최신판도 `@electron/asar` 3.4.1 → minimatch 3 · glob 7을 적는다).
     설치판에는 들어가지 않는다 — `package.json`에 `dependencies`가 없어 `app.asar`의 node_modules 0개. 덮은 판과 안 덮은 판으로 `--win dir` · `--win nsis`를 둘 다 만들어 `app.asar` 안 591개 파일이 `package.json` 하나 빼고 같았다.
     🟠 덮으면 깨지는 것이 하나 있다: `dir-compare`(minimatch 3의 기본 내보내기를 부름 — 11에는 없다)는 «not a function». `@electron/universal`(맥 universal 빌드)만 쓰므로 윈도 설치판 빌드는 닿지 않는다. 맥 빌드를 더하면 이 override부터 다시 본다.
