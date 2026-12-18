@@ -16,6 +16,10 @@ test('시작점(2.7.4) 뒤: 고침은 셋째, 기능은 둘째 자리 — 문서
   expect(got).toEqual({ version: '2.8.6', commits: 10, big: 0, minor: 1, patch: 2, skipped: 7 });
 });
 
+test('다른 시작점을 주면 그 번호에서 더한다', () => {
+  expect(versionOf([line('fix: 고침')], true, [3, 6, 6]).version).toBe('3.6.7');
+});
+
 test('셋째 자리가 10이면 둘째로, 둘째가 10이면 첫째로 올린다', () => {
   expect(versionOf(Array.from({ length: 6 }, () => line('fix: 고침')), true).version).toBe('2.8.0');
   expect(versionOf(Array.from({ length: 3 }, () => line('feat: 기능')), true).version).toBe('3.0.4');
