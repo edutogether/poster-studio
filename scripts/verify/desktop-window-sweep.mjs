@@ -21,7 +21,7 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import readline from 'node:readline';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 
@@ -126,8 +126,11 @@ const visibleNow = async () => (await cmd(`state ${hD}`)).split(' ')[0] === '1' 
 report.hidden.start = !(await visibleNow());
 
 // 창 안쪽을 w×h(CSS px)로 — 100% 자리는 (0,0)(숨은 창이라 보이지 않는다), 125% 자리는 아래 모니터 왼쪽 위
+// 125% 자리는 이 PC 모니터의 실제 배율을 읽어 찾는다(12/19 — 예전에는 아래 모니터를 125%로 박아 두었는데 지금은 세 모니터 모두 100%라 «배율 1»로 늘 걸렸다)
+const MONITORS = JSON.parse(spawnSync('powershell', ['-NoProfile', '-Command', `Add-Type -AssemblyName System.Windows.Forms; Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition 'using System;using System.Runtime.InteropServices;public class Mn{[DllImport("shcore.dll")]public static extern int GetDpiForMonitor(IntPtr h,int t,out uint x,out uint y);[DllImport("user32.dll")]public static extern IntPtr MonitorFromPoint(System.Drawing.Point p,int f);}'; ConvertTo-Json -Compress -InputObject @([System.Windows.Forms.Screen]::AllScreens | ForEach-Object { $x=[uint32]0;$y=[uint32]0; [void][Mn]::GetDpiForMonitor([Mn]::MonitorFromPoint($_.Bounds.Location,2),0,[ref]$x,[ref]$y); @{ x=$_.Bounds.X; y=$_.Bounds.Y; w=$_.Bounds.Width; h=$_.Bounds.Height; dpi=[int]$x } })`], { encoding: 'utf8', windowsHide: true }).stdout.trim() || '[]');
+const MON125 = MONITORS.find((m) => m.dpi === 120) ?? null;
 async function resize(page, hwnd, w, h, scale = 1) {
-  const [x, y] = scale === 1 ? [0, 0] : [1624, 1464];
+  const [x, y] = scale === 1 || !MON125 ? [0, 0] : [MON125.x + 24, MON125.y + 24];
   const r = (await cmd(`client ${hwnd} ${Math.round(w * scale)} ${Math.round(h * scale)} ${x} ${y}`)).split(' ');
   const want = { w: Math.round(Math.round(w * scale) / scale), h: Math.round(Math.round(h * scale) / scale) };
   await page.waitFor(`Math.abs(innerWidth - ${want.w}) <= 1 && Math.abs(innerHeight - ${want.h}) <= 1`, 3000);
@@ -244,7 +247,8 @@ for (const p of [D, Wb]) { await p.ev(`document.getElementById('prepareNextBtn')
 await sweep('step2', true);
 
 // 배율(④): 2단계에서 두 창을 125% 자리로 — 같은 CSS 크기의 100% 자리 잼과 견준다(반올림 1px). 옮겼다가 100%로 돌아와도 같은지.
-for (const [w, h] of FORCE ? [] : DPI_SIZES) {   // 배율을 강제했으면 125% 옮기기는 하지 않는다
+const dpiSizes = (FORCE || !MON125) ? [] : DPI_SIZES.filter(([w, h]) => Math.round(w * 1.25) <= MON125.w - 48 && Math.round(h * 1.25) <= MON125.h - 48);
+for (const [w, h] of dpiSizes) {   // 배율을 강제했으면 125% 옮기기는 하지 않는다
   await resize(D, hD, w, h, 1); const a = await D.ev(MEASURE);
   await resize(D, hD, w, h, 1.25); const b = await D.ev(MEASURE);
   await resize(D, hD, w, h, 1); const c = await D.ev(MEASURE);
@@ -255,7 +259,11 @@ for (const [w, h] of FORCE ? [] : DPI_SIZES) {   // 배율을 강제했으면 12
     ...(back.length ? [`돌아온 뒤 자리 다름 ${back.length}곳`] : []), ...(b.overlaps.length || b.clipped.length || b.sw > b.cw + 0.5 ? ['125%에서 겹침 · 잘림 · 넘침'] : [])];
   report.dpi.push({ size: `${w}x${h}`, dpr: [a.dpr, b.dpr, c.dpr], bad });
 }
-{ const failed = report.dpi.filter((r) => r.bad.length); report.checks.push({ name: `배율 100% ↔ 125% 옮기기(2단계) ${report.dpi.length}개 크기`, ok: !failed.length, failed: failed.length });
+if (!FORCE && !MON125) {
+  // 125% 모니터가 없으면 «통과»도 «걸림»도 아니다 — 잴 수 없었다고 남긴다(--force-scale 1.25로 125% 화면 자체는 잰다)
+  report.checks.push({ name: '배율 100% ↔ 125% 옮기기: 이 PC에서 못 잼(125% 모니터 없음 — 모니터 배율 ' + MONITORS.map((m) => m.dpi / 96 * 100 + '%').join(' · ') + ')', ok: true, skipped: true });
+  console.log(`못 잼  배율 100% ↔ 125% — 이 PC에 125% 모니터가 없다(모니터 배율 ${MONITORS.map((m) => m.dpi / 96 * 100 + '%').join(' · ')}) · 125% 화면은 --force-scale 1.25로 잰다`);
+} else if (!FORCE) { const failed = report.dpi.filter((r) => r.bad.length); report.checks.push({ name: `배율 100% ↔ 125% 옮기기(2단계) ${report.dpi.length}개 크기`, ok: !failed.length, failed: failed.length });
   console.log(`${failed.length ? '걸림' : '통과'}  배율 100% ↔ 125% ${report.dpi.length}개 크기`); for (const r of failed) console.log(`   ${r.size}: ${r.bad.join(' / ')}`); }
 
 for (const p of [D, Wb]) await p.ev(`document.getElementById('shotBtn').click()`);   // 카메라를 켜기 전 빨간 단추 = «샘플 포스터 보기»
@@ -271,7 +279,8 @@ report.finishedAt = new Date().toISOString();
 fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1));
 for (const c of report.checks.slice(-1)) console.log(`${c.ok ? '통과' : '걸림'}  ${c.name}`);
 const failed = report.checks.filter((c) => !c.ok).length;
-console.log(failed ? `걸림 ${failed}건 / ${report.checks.length}` : `모두 통과 ${report.checks.length}건`);
+const skippedN = report.checks.filter((c) => c.skipped).length;
+console.log(failed ? `걸림 ${failed}건 / ${report.checks.length}` : `모두 통과 ${report.checks.length - skippedN}건${skippedN ? ` · 못 잰 것 ${skippedN}건(위 «못 잼»)` : ''}`);
 D.close(); Wb.close(); server.close(); ctl.stdin.write('quit\n');
 cleanup();
 process.exit(failed ? 1 : 0);
