@@ -85,7 +85,10 @@ npm run fonts:check
 npm run verify:selftest
 npm --prefix functions test
 npm --prefix functions run lint
+npm --prefix functions exec prettier -- --check .
 ```
+
+- 파이썬(`scripts/` · `_docs/`)은 `pip install ruff` 뒤 저장소 루트에서 `ruff check` — F · E701 · E702, 설정과 «지난 제작 기록» 예외 목록은 `ruff.toml`(손으로 돌리고 CI에는 넣지 않았다, 12/19).
 
 - 문구 변경은 폰트 서브셋을 검사한다. 새 글자는 `npm run fonts:charset` → `python scripts/fonts/subset.py` → `npm run fonts:check` 순서로 반영한다.
 - 현행 8종 포스터는 `node scripts/verify/release-baseline.mjs`로 Windows에서 5개 입력 × 8종 지문을 수집하고 `npm run verify:pixels -- <전.json> <후.json>`로 대조한다.

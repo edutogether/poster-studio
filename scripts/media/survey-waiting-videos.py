@@ -35,7 +35,8 @@ def srgb_to_lab(rgb):
 
 def on_white(img):
     """RGBA → 흰 바탕 RGB(앱의 대기 영상 자리는 흰 바탕이다)."""
-    if img.shape[-1] != 4: return img[..., :3]
+    if img.shape[-1] != 4:
+        return img[..., :3]
     a = img[..., 3:4].astype(np.float64) / 255.0
     return (img[..., :3].astype(np.float64) * a + 255 * (1 - a)).astype(np.uint8)
 
@@ -59,8 +60,11 @@ def static_alpha(frames):
     n, mean = 0, np.zeros(frames[0].shape[:2] + (3,))
     m2 = np.zeros_like(mean)
     for f in frames:  # 웰포드 방식 — 전체를 실수로 올리지 않는다
-        x = f[..., :3].astype(np.float64); n += 1
-        d = x - mean; mean += d / n; m2 += d * (x - mean)
+        x = f[..., :3].astype(np.float64)
+        n += 1
+        d = x - mean
+        mean += d / n
+        m2 += d * (x - mean)
     prop = (np.sqrt(m2 / n).max(-1) < STILL) & (np.median(a, 0) >= SOLID)
     drops = [int(((fr < DROP) & prop).sum()) for fr in a]
     bad = [i + 1 for i, c in enumerate(drops) if c >= MIN_PX]
@@ -70,19 +74,23 @@ def static_alpha(frames):
 def survey_one(out, it):
     nn = f"{it['id']:02d}"
     src = os.path.join(out, it['video'])
-    if not os.path.exists(src): raise SystemExit(f'없는 영상: {it["video"]}')
+    if not os.path.exists(src):
+        raise SystemExit(f'없는 영상: {it["video"]}')
     fd = os.path.join(WORK, nn)
-    if os.path.isdir(fd): shutil.rmtree(fd)
+    if os.path.isdir(fd):
+        shutil.rmtree(fd)
     os.makedirs(fd)
     alpha = src.endswith('.webm')
     dec = ['-c:v', 'libvpx-vp9'] if alpha else []   # 기본 VP9 디코더는 알파를 버린다
     subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', *dec, '-i', src, '-pix_fmt', 'rgba', os.path.join(fd, '%03d.png')], check=True)
     names = sorted(f for f in os.listdir(fd) if f.endswith('.png'))
-    if not names: raise SystemExit(f'{nn}: 프레임 0장')
+    if not names:
+        raise SystemExit(f'{nn}: 프레임 0장')
     frames = [np.asarray(Image.open(os.path.join(fd, f))) for f in names]
     still = np.asarray(Image.open(os.path.join(STILL_DIR, f'{nn}.webp')).convert('RGB'))
     od = os.path.join(out, 'analysis', nn)
-    if os.path.isdir(od): shutil.rmtree(od)
+    if os.path.isdir(od):
+        shutil.rmtree(od)
     os.makedirs(od)
     Image.fromarray(still).save(os.path.join(od, 'still.png'))
     picks = [(f'{s}초', min(s * FPS, len(frames) - 1)) for s in range(8)] + [('끝', len(frames) - 1)]
@@ -92,7 +100,8 @@ def survey_one(out, it):
     m = {'원본': it['video'], '프레임': len(frames), '길이초': round(len(frames) / FPS, 3), '투명': alpha}
     m['첫프레임_대_원화'], de0 = compare(rgbs[0], still)
     m['끝프레임_대_원화'], de1 = compare(rgbs[-1], still)
-    heat(de0).save(os.path.join(od, 'diff-first.png')); heat(de1).save(os.path.join(od, 'diff-last.png'))
+    heat(de0).save(os.path.join(od, 'diff-first.png'))
+    heat(de1).save(os.path.join(od, 'diff-last.png'))
     g = [np.asarray(Image.fromarray(r).convert('L'), dtype=np.int16) for r in rgbs]
     step = [float(np.abs(g[i + 1] - g[i]).mean()) for i in range(len(g) - 1)]
     med = float(np.median(step)) or 0.01
@@ -101,7 +110,8 @@ def survey_one(out, it):
     m['튐'] = jumps
     if len(frames) == 191:  # 4초(96프레임) 두 구간에서 겹친 1프레임을 뺀 편
         m['이음매(96↔97)'] = {'변화': round(step[95], 2), '중앙값배': round(step[95] / med, 1)}
-        for i in (96, 97): shutil.copyfile(os.path.join(fd, names[i - 1]), os.path.join(od, f'seam-{i:03d}.png'))
+        for i in (96, 97):
+            shutil.copyfile(os.path.join(fd, names[i - 1]), os.path.join(od, f'seam-{i:03d}.png'))
     lum = [float(x.mean()) for x in g]
     m['밝기_최대프레임차'] = round(max(abs(lum[i + 1] - lum[i]) for i in range(len(lum) - 1)), 2)
     if alpha:
@@ -111,12 +121,14 @@ def survey_one(out, it):
         m['소품투명'] = static_alpha(frames)
     if it.get('kf_files'):
         k0, k1 = (Image.open(os.path.join(ROOT, p)).convert('RGB').resize((704, 704), Image.LANCZOS) for p in it['kf_files'])
-        k0.save(os.path.join(od, 'kf-first.png')); k1.save(os.path.join(od, 'kf-last.png'))
+        k0.save(os.path.join(od, 'kf-first.png'))
+        k1.save(os.path.join(od, 'kf-last.png'))
         m['키프레임'] = {'출발': it['kf_files'][0], '도착': it['kf_files'][1]}
         m['첫프레임_대_출발키프레임'], d0 = compare(rgbs[0], np.asarray(k0))
         m['끝프레임_대_도착키프레임'], d1 = compare(rgbs[-1], np.asarray(k1))
         m['출발키프레임_대_앱원화'] = compare(np.asarray(k0), still)[0]
-        heat(d0).save(os.path.join(od, 'diff-kf-first.png')); heat(d1).save(os.path.join(od, 'diff-kf-last.png'))
+        heat(d0).save(os.path.join(od, 'diff-kf-first.png'))
+        heat(d1).save(os.path.join(od, 'diff-kf-last.png'))
     # 확인용 밀착 인화(축소본) — 작업 폴더에만, 페이지에 쓰지 않는다
     sheet = Image.new('RGB', (352 * 5, 352 * 2), 'white')
     for k, (label, i) in enumerate(picks + [('원화', -1)]):
@@ -128,13 +140,19 @@ def survey_one(out, it):
 
 
 def main():
-    if len(sys.argv) < 2: print(__doc__); return 2
+    if len(sys.argv) < 2:
+        print(__doc__)
+        return 2
     out = os.path.abspath(sys.argv[1])
     sv_path = os.path.join(out, 'survey.json')
-    if not os.path.exists(sv_path): print('survey.json 없음 — 대상이 없으면 통과가 아니라 실패다', file=sys.stderr); return 2
+    if not os.path.exists(sv_path):
+        print('survey.json 없음 — 대상이 없으면 통과가 아니라 실패다', file=sys.stderr)
+        return 2
     only = {int(x) for x in sys.argv[2:]}
     items = [it for it in json.load(open(sv_path, encoding='utf-8'))['items'] if not only or it['id'] in only]
-    if not items: print('조사할 편 0개', file=sys.stderr); return 2
+    if not items:
+        print('조사할 편 0개', file=sys.stderr)
+        return 2
     os.makedirs(WORK, exist_ok=True)
     mp = os.path.join(out, 'analysis', 'metrics.json')
     allm = json.load(open(mp, encoding='utf-8')) if only and os.path.exists(mp) else {}

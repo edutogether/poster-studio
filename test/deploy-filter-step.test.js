@@ -38,18 +38,22 @@ const git = (cwd, ...args) => {
 };
 
 /** 바뀐 파일 목록으로 커밋 둘(앞 · 뒤)을 가진 저장소를 만들고 단계를 돌린다. 돌려주는 것: 종료코드 · code 값 · 로그. */
+// 처음 커밋(base)만 든 저장소를 한 번 만들어 두고, 경우마다 그 폴더를 복사해 쓴다 — 경우마다 git을 열 번 넘게 띄우면 PC가 바쁠 때 5초 제한을 넘겼다(2026-12-19 실측 8.4초 · 혼자 1.4초).
+const template = fs.mkdtempSync(path.join(dir, 'template-'));
+git(template, 'init', '-q');
+git(template, 'config', 'user.email', 'test@example.invalid');
+git(template, 'config', 'user.name', 'test');
+git(template, 'config', 'core.autocrlf', 'false');
+git(template, 'config', 'core.quotepath', 'true'); // git 기본값(CI와 같게) — 이 PC 설정에 기대지 않는다
+fs.writeFileSync(path.join(template, 'base.txt'), 'base\n');
+git(template, 'add', '-A');
+git(template, 'commit', '-qm', 'base');
+const before = git(template, 'rev-parse', 'HEAD');
+
 function run(files, env = {}) {
   if (!BASH) throw new Error('bash를 찾지 못했다 — Git for Windows(Git Bash)를 설치하거나 bash가 PATH에 있는 셸에서 시험을 돌린다');
-  const repo = fs.mkdtempSync(path.join(dir, 'repo-'));
-  git(repo, 'init', '-q');
-  git(repo, 'config', 'user.email', 'test@example.invalid');
-  git(repo, 'config', 'user.name', 'test');
-  git(repo, 'config', 'core.autocrlf', 'false');
-  git(repo, 'config', 'core.quotepath', 'true'); // git 기본값(CI와 같게) — 이 PC 설정에 기대지 않는다
-  fs.writeFileSync(path.join(repo, 'base.txt'), 'base\n');
-  git(repo, 'add', '-A');
-  git(repo, 'commit', '-qm', 'base');
-  const before = git(repo, 'rev-parse', 'HEAD');
+  const repo = path.join(dir, `repo-${fs.readdirSync(dir).length}`);
+  fs.cpSync(template, repo, { recursive: true });
   for (const f of files) {
     fs.mkdirSync(path.dirname(path.join(repo, f)), { recursive: true });
     fs.writeFileSync(path.join(repo, f), `${f}\n`);

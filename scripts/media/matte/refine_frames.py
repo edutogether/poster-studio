@@ -6,12 +6,15 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from refine_matte import refine
 
-SRC, MATTE, OUT = sys.argv[1:4]; GAIN = float(sys.argv[4]) if len(sys.argv) > 4 else 1.0
+SRC, MATTE, OUT = sys.argv[1:4]
+GAIN = float(sys.argv[4]) if len(sys.argv) > 4 else 1.0
 os.makedirs(OUT, exist_ok=True)
-t0 = time.time(); done = 0
+t0 = time.time()
+done = 0
 for f in sorted(glob.glob(os.path.join(SRC, '*.png'))):
     out = os.path.join(OUT, os.path.basename(f))
-    if os.path.exists(out): continue
+    if os.path.exists(out):
+        continue
     rgb = np.asarray(Image.open(f).convert('RGB'))
     ai_a = np.asarray(Image.open(os.path.join(MATTE, os.path.basename(f))).convert('RGBA'))[..., 3]
     o_rgb, o_a, _, _ = refine(rgb, ai_a, GAIN)

@@ -21,7 +21,8 @@ def shutter(sr=48000):
     """«찰칵» — 4ms 클릭 + 짧게 감쇠하는 잡음 두 번(앞 것이 조금 크고 높게)."""
     rng = np.random.default_rng(7)
     def hit(dur, decay, gain, tone):
-        n = int(sr * dur); t = np.arange(n) / sr
+        n = int(sr * dur)
+        t = np.arange(n) / sr
         noise = rng.standard_normal(n)
         noise = np.convolve(noise, np.ones(3) / 3, mode='same')          # 아주 높은 잡음만 살짝 깎는다
         body = np.sin(2 * np.pi * tone * t) * 0.35
@@ -36,14 +37,22 @@ def main(argv):
     args = [a for a in argv]
     bed = None                                           # --bed <wav>: 생활 소리(lobby-ambience.py)를 원본 소리 아래에 깐다
     if '--bed' in args:
-        i = args.index('--bed'); bed = args[i + 1]; del args[i:i + 2]
+        i = args.index('--bed')
+        bed = args[i + 1]
+        del args[i:i + 2]
     opt = {'--shot': 7.45, '--flash': 0.15, '--freeze': 7.6, '--jcut': 0.0}
     for k in list(opt):
         if k in args:
-            i = args.index(k); opt[k] = float(args[i + 1]); del args[i:i + 2]
-    if len(args) != 2: print(__doc__); return 2
+            i = args.index(k)
+            opt[k] = float(args[i + 1])
+            del args[i:i + 2]
+    if len(args) != 2:
+        print(__doc__)
+        return 2
     src, out = args
-    if not os.path.exists(src): print('없는 영상'); return 2
+    if not os.path.exists(src):
+        print('없는 영상')
+        return 2
     shot, flash, freeze, jcut = opt['--shot'], opt['--flash'], opt['--freeze'], opt['--jcut']
     with tempfile.TemporaryDirectory() as tmp:
         # 원본 소리(없으면 무음)를 48k 모노로 꺼내 셔터를 섞는다
@@ -52,23 +61,31 @@ def main(argv):
         dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src],
                                    capture_output=True, text=True).stdout.strip())
         if r.returncode == 0 and os.path.exists(raw):
-            with wave.open(raw) as w: base = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
+            with wave.open(raw) as w:
+                base = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
         else:
             base = np.zeros(int(48000 * dur), np.float32)
-        s = shutter(); i0 = int(48000 * shot)
+        s = shutter()
+        i0 = int(48000 * shot)
         mix = base.copy()
         if bed:
-            with wave.open(bed) as w: b = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
-            if len(b) < len(mix): b = np.pad(b, (0, len(mix) - len(b)))
+            with wave.open(bed) as w:
+                b = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
+            if len(b) < len(mix):
+                b = np.pad(b, (0, len(mix) - len(b)))
             mix = mix + b[:len(mix)]
         # 소리가 영상보다 짧으면(11/10 단체 원본 — 소리 7.97 · 영상 8.04초) 끝을 무음으로 채운다. 안 채우면 -shortest가 영상 끝 프레임을 자른다
         need = max(i0 + len(s), int(round(48000 * dur)))
-        if len(mix) < need: mix = np.pad(mix, (0, need - len(mix)))
+        if len(mix) < need:
+            mix = np.pad(mix, (0, need - len(mix)))
         mix[i0:i0 + len(s)] += s
         mix = np.clip(mix, -1, 1)
         mixed = os.path.join(tmp, 'm.wav')
         with wave.open(mixed, 'wb') as w:
-            w.setnchannels(1); w.setsampwidth(2); w.setframerate(48000); w.writeframes((mix * 32767).astype(np.int16).tobytes())
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(48000)
+            w.writeframes((mix * 32767).astype(np.int16).tobytes())
         # 화면: SHOT부터 FLASH 동안 흰색이 1 → 0으로 빠지고, FREEZE부터는 그 프레임에 멈춘다
         w = f"if(between(T,{shot},{shot + flash}),max(0,1-(T-{shot})/{flash - 1 / 24:.4f}),0)"   # 흰색 섞는 비율 1 → 0, 멈출 프레임 전에 0이 되게(멈춘 장면에 흰 기운이 남지 않게)
         vf = (f"format=yuv420p,"

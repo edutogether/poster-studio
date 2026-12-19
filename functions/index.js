@@ -305,7 +305,8 @@ const genrePromptsV1Plus = {
   hero: {
     base: 'a dynamic superhero blockbuster movie poster key art, the subject as a courageous young hero in a heroic pose, dramatic backlight, city skyline under a clear deep-blue evening sky, comic-cinematic energy, bold confident composition, crisp clean colors without a yellow or golden-orange cast',
     solo: 'Dress the subject in an original colorful superhero suit with a short cape and no emblem, replacing their everyday clothes.',
-    group: 'Dress everyone in coordinated original superhero suits with short capes and no emblems, replacing their everyday clothes.'
+    group:
+      'Dress everyone in coordinated original superhero suits with short capes and no emblems, replacing their everyday clothes.'
   },
   // 사람 · 옷 · 전신은 기존, 배경은 개선판의 젖은 돌바닥 · 빛나는 발자국 · 가로등 거리 — 푸른빛 없이, 기존보다 덜 칙칙하게
   mystery: {
@@ -315,19 +316,23 @@ const genrePromptsV1Plus = {
   director: {
     base: "a heartfelt movie-about-movies poster key art, the subject as a passionate young film director holding a camera, large and brightly lit in the foreground, soft studio lights with gentle haze, a vintage film camera, a director's chair, film reels and a blank clapperboard placed naturally and subtly around them, warm nostalgic cinematic mood with natural balanced colors, neither overly golden nor murky",
     solo: 'Dress the subject in a neat film-set outfit such as a simple jacket or vest with a cap or scarf, replacing their everyday clothes.',
-    group: 'Dress everyone as a young film crew in neat film-set outfits such as simple jackets, vests, caps or scarves, replacing their everyday clothes.'
+    group:
+      'Dress everyone as a young film crew in neat film-set outfits such as simple jackets, vests, caps or scarves, replacing their everyday clothes.'
   },
   // 동작 포즈 · 전신은 기존 — 팀 유니폼 + 황금빛 과다 빼기
   sports: {
     base: 'an inspiring sports movie poster key art, the subject as a determined young athlete mid-motion, dramatic stadium floodlights, dust and energy, crisp natural colors with only a touch of warm light and no heavy golden glow or yellow haze, sense of teamwork and growth',
     solo: 'Dress the subject in a plain original team uniform with no numbers or logos, replacing their everyday clothes.',
-    group: 'Dress everyone in matching plain original team uniforms with no numbers or logos, replacing their everyday clothes.'
+    group:
+      'Dress everyone in matching plain original team uniforms with no numbers or logos, replacing their everyday clothes.'
   },
   // 전신은 기존 — 공연 의상 + 기타 · 드럼 · 마이크, 아래는 검은 띠가 아니라 어두운 무대 바닥
   music: {
     solo: 'Dress the subject in a sparkling stage performance outfit, singing into a microphone or playing a guitar, with the microphone and instrument kept away from the face.',
-    group: 'Dress everyone in coordinated stage performance outfits as a band playing instruments such as an electric guitar, drums and a keyboard and singing into microphones, with instruments kept away from their faces.',
-    bottom: 'IMPORTANT: keep the BOTTOM THIRD darker and calmer as a dimly lit stage floor with soft reflections of the lights (a visible floor, not a flat black band), uncluttered so a title can be placed there later.'
+    group:
+      'Dress everyone in coordinated stage performance outfits as a band playing instruments such as an electric guitar, drums and a keyboard and singing into microphones, with instruments kept away from their faces.',
+    bottom:
+      'IMPORTANT: keep the BOTTOM THIRD darker and calmer as a dimly lit stage floor with soft reflections of the lights (a visible floor, not a flat black band), uncluttered so a title can be placed there later.'
   }
 };
 
@@ -383,7 +388,8 @@ const genrePromptsV1Plus2 = {
     prop: 'an electric guitar or a microphone, kept away from the face',
     soloCostume: 'Dress the subject in a sparkling stage performance outfit, replacing their everyday clothes.',
     groupCostume: 'stage performance outfits',
-    groupProps: 'they are set up as a band with an electric guitar, a microphone, a keyboard and drums shared out, instruments kept away from faces',
+    groupProps:
+      'they are set up as a band with an electric guitar, a microphone, a keyboard and drums shared out, instruments kept away from faces',
     groupPose: 'playing together as a band with big genuine smiles',
     bottom: genrePromptsV1Plus.music.bottom
   }
@@ -400,14 +406,22 @@ function v1Plus2Lines(key, group) {
         `Everyone wears the same ${g.groupCostume || 'genre costume'} but each person in a different color${g.groupProps ? `; ${g.groupProps}` : ''}; ${g.groupPose || "a friendly pose with arms around each other's shoulders or leaning together and big genuine smiles"}.`,
         V1PLUS2_STAGING
       ]
-    : [g.soloCostume, g.soloLook, `Show the lead in a confident, slightly turned three-quarter stance${g.prop ? `, holding ${g.prop}` : ''}.`];
+    : [
+        g.soloCostume,
+        g.soloLook,
+        `Show the lead in a confident, slightly turned three-quarter stance${g.prop ? `, holding ${g.prop}` : ''}.`
+      ];
   return {
     base: g.base,
     all: g.all,
     cast,
     // 혼자만 크게 — 얼굴은 위 1/3에 두어 디자인의 얼굴 자리(주인공 상자 세로 5~67% · 아치 얼굴 띠 8~35%)를 지킨다
-    composition: group ? null : 'Composition: tall vertical 2:3 movie poster, the lead framed large from about the knees or the waist up, with the face in the upper third of the image.',
-    frame: group ? null : 'Frame with comfortable margin: include the entire head and hair with empty space ABOVE the head; never crop or cut off the top of the head.',
+    composition: group
+      ? null
+      : 'Composition: tall vertical 2:3 movie poster, the lead framed large from about the knees or the waist up, with the face in the upper third of the image.',
+    frame: group
+      ? null
+      : 'Frame with comfortable margin: include the entire head and hair with empty space ABOVE the head; never crop or cut off the top of the head.',
     light: V1PLUS2_LIGHT,
     bottom: g.bottom
   };
@@ -462,10 +476,12 @@ const PROMPT_VERSIONS = { v1: 'v1', v1plus: 'v1plus-20261025', v1plus2: 'v1plus2
 // 자기 속성만 본다 — `constructor` · `__proto__` · `toString` 같은 기본 속성 이름도 «있는 장르»로 읽으면 선택표에 칸이 없어 예외가 난다(10/26 독립 리뷰)
 const genreKey = (genre) => (Object.hasOwn(genrePrompts, genre) ? genre : 'animation');
 function promptVariantFor(genre, mode, variant) {
-  const key = genreKey(genre), cell = mode === 'group' ? 'group' : 'solo';
+  const key = genreKey(genre),
+    cell = mode === 'group' ? 'group' : 'solo';
   const chosen = variant || PROMPT_VARIANT_BY_CELL[key][cell];
   if (!Object.hasOwn(PROMPT_VERSIONS, chosen)) throw new Error(`알 수 없는 지시문 판: ${chosen}`);
-  if (chosen === 'v2' && !(key === 'hero' && cell === 'group')) throw new Error(`v2 지시문은 히어로 단체에만 있다: ${key}/${cell}`);
+  if (chosen === 'v2' && !(key === 'hero' && cell === 'group'))
+    throw new Error(`v2 지시문은 히어로 단체에만 있다: ${key}/${cell}`);
   return chosen;
 }
 const promptVersionFor = (genre, mode, variant) => PROMPT_VERSIONS[promptVariantFor(genre, mode, variant)];
@@ -487,7 +503,8 @@ function buildPrompt({ genre, mode, title, tagline, variant }) {
   const key = genreKey(genre);
   const chosen = promptVariantFor(key, mode, variant);
   if (chosen === 'v2') return buildPromptV2HeroGroup({ title, tagline });
-  const plus = chosen === 'v1plus' ? genrePromptsV1Plus[key] : chosen === 'v1plus2' ? v1Plus2Lines(key, mode === 'group') : {};
+  const plus =
+    chosen === 'v1plus' ? genrePromptsV1Plus[key] : chosen === 'v1plus2' ? v1Plus2Lines(key, mode === 'group') : {};
   const base = plus.base || genrePrompts[key];
   const ensemble =
     mode === 'group'
@@ -505,10 +522,13 @@ function buildPrompt({ genre, mode, title, tagline, variant }) {
     'Transform the uploaded photo of real student(s) into this poster, keeping their faces clearly recognizable and friendly but stylized to match the art.',
     ensemble,
     concept,
-    plus.composition || 'Composition: tall vertical 2:3 movie poster, the subject(s) in the upper two-thirds, FULLY VISIBLE.',
-    plus.frame || 'Frame with comfortable margin: include the entire head and hair with empty space ABOVE the head; never crop or cut off the top of the head, and keep everyone fully within the frame.',
+    plus.composition ||
+      'Composition: tall vertical 2:3 movie poster, the subject(s) in the upper two-thirds, FULLY VISIBLE.',
+    plus.frame ||
+      'Frame with comfortable margin: include the entire head and hair with empty space ABOVE the head; never crop or cut off the top of the head, and keep everyone fully within the frame.',
     plus.light,
-    plus.bottom || 'IMPORTANT: keep the BOTTOM THIRD darker, calmer and uncluttered so a title can be placed there later.',
+    plus.bottom ||
+      'IMPORTANT: keep the BOTTOM THIRD darker, calmer and uncluttered so a title can be placed there later.',
     'Absolutely NO text, NO letters, NO numbers, NO logos, NO watermark anywhere in the image.',
     'Safe, wholesome, child-appropriate. High detail, professional, keepsake quality.'
   ]
@@ -539,7 +559,8 @@ function budgetExhaustedError() {
    (code: credit_balance_exhausted · organization_spend_limit_exceeded · project_spend_limit_exceeded ·
    organization_usage_limit_exceeded, type: insufficient_quota — OpenAI 공식 오류 코드 안내). 요청 몰림(429)과 상태 코드가 같아
    예전에는 4번 다시 시도한 뒤 «AI가 잠시 바빠요»로 안내됐다. 다시 시도해도 풀리지 않으므로 바로 멈추고 크레딧 문제로 알린다. */
-const BILLING_CODE = /^(insufficient_quota|credit_balance_exhausted|(organization|project)_(spend|usage)_limit_exceeded|billing_hard_limit_reached)$/;
+const BILLING_CODE =
+  /^(insufficient_quota|credit_balance_exhausted|(organization|project)_(spend|usage)_limit_exceeded|billing_hard_limit_reached)$/;
 function isBillingError(err) {
   const codes = [err?.code, err?.type, err?.error?.code, err?.error?.type];
   if (codes.some((v) => typeof v === 'string' && BILLING_CODE.test(v))) return true;
@@ -597,7 +618,9 @@ async function generateArt(filePath, mimetype, prompt, deadlineAt = Date.now() +
       // 안전 차단은 파라미터 거절이 아니다 — 문구에 «not allowed»가 들어 있어도 같은 사진 · 지시문을 다시 보내지 않는다(10/26 Bumm님 · 독립 리뷰)
       const moderated = isModerationError(err);
       const paramRejected =
-        !moderated && err?.status === 400 && /unknown|unsupported|invalid|not (allowed|supported)|input_fidelity|quality/i.test(msg);
+        !moderated &&
+        err?.status === 400 &&
+        /unknown|unsupported|invalid|not (allowed|supported)|input_fidelity|quality/i.test(msg);
       // 파라미터 폴백 재시도도 남은 예산 안에서만 한다(위 editWithRetry와 같은 이유).
       if (paramRejected && i < tries.length - 1 && Date.now() < deadlineAt) continue;
       throw err;
@@ -832,14 +855,26 @@ async function rateLimit(req, res, next) {
   try {
     const { allowed } = await checkCounter('rateLimitBuckets', String(bucket), RATE_LIMIT_MAX);
     if (!allowed) {
-      return denyWithCleanup(req, res, 429, '지금 여러 부스에서 요청이 몰려 있습니다. 잠시 후 다시 시도해 주세요.', 'busy_global');
+      return denyWithCleanup(
+        req,
+        res,
+        429,
+        '지금 여러 부스에서 요청이 몰려 있습니다. 잠시 후 다시 시도해 주세요.',
+        'busy_global'
+      );
     }
     next();
   } catch (err) {
     // Firestore 장애로 부스 전체가 멈추면 안 되므로 통과시키되, 인스턴스별 대체 한도 안에서만.
     console.error('[rateLimit] 카운터 오류 — 인스턴스 대체 한도로 처리:', err?.message || err);
     if (!fallbackAllowed()) {
-      return denyWithCleanup(req, res, 429, '지금 여러 부스에서 요청이 몰려 있습니다. 잠시 후 다시 시도해 주세요.', 'busy_global');
+      return denyWithCleanup(
+        req,
+        res,
+        429,
+        '지금 여러 부스에서 요청이 몰려 있습니다. 잠시 후 다시 시도해 주세요.',
+        'busy_global'
+      );
     }
     next();
   }
@@ -851,7 +886,13 @@ async function ipRateLimit(req, res, next) {
   try {
     const { allowed } = await checkCounter('ipRateLimitBuckets', `${bucket}:${ipKey(ip)}`, IP_RATE_LIMIT_MAX);
     if (!allowed) {
-      return denyWithCleanup(req, res, 429, '이 네트워크에서 요청이 너무 많이 몰렸습니다. 잠시 후 다시 시도해 주세요.', 'busy_network');
+      return denyWithCleanup(
+        req,
+        res,
+        429,
+        '이 네트워크에서 요청이 너무 많이 몰렸습니다. 잠시 후 다시 시도해 주세요.',
+        'busy_network'
+      );
     }
     next();
   } catch (err) {
@@ -884,7 +925,9 @@ function makeGenerateWindowGate(windows, now = () => Date.now()) {
     if (!windows.length) return next();
     const t = now();
     if (windows.some((w) => t >= w.start && t < w.end)) return next();
-    return res.status(403).json({ error: '지금은 포스터 생성 운영 시간이 아닙니다. 운영 시간에 다시 시도해 주세요.', code: 'closed' });
+    return res
+      .status(403)
+      .json({ error: '지금은 포스터 생성 운영 시간이 아닙니다. 운영 시간에 다시 시도해 주세요.', code: 'closed' });
   };
 }
 const generateWindowGate = makeGenerateWindowGate(
@@ -953,7 +996,13 @@ async function checkPhotoGenerationLimit(req, res, next) {
       // 7차 감사(2026-09-02)에서 다른 한도 미들웨어에도 같은 누락이 있는 게 확인돼
       // denyWithCleanup 하나로 통일했다 — await 없이 콜백 unlink만 쓰면 응답이 먼저 나가
       // 삭제 완료 전에 호출부가 확인하려 할 때 타이밍에 따라 실패한다(CI에서 실제로 발견).
-      return denyWithCleanup(req, res, 429, '이 사진으로는 생성 횟수를 모두 사용했어요. 다시 촬영해 주세요.', 'photo_limit');
+      return denyWithCleanup(
+        req,
+        res,
+        429,
+        '이 사진으로는 생성 횟수를 모두 사용했어요. 다시 촬영해 주세요.',
+        'photo_limit'
+      );
     }
     next();
   } catch (err) {
@@ -968,7 +1017,10 @@ async function checkPhotoGenerationLimit(req, res, next) {
 /* 안전 차단(moderation) 판정은 이 한 곳 — 파라미터 폴백을 막는 generateArt와 화면 안내를 고르는 mapGenerateError가 같은 답을 내야 한다
    (2026-10-26 종합감사: 코드만 moderation_blocked이고 문구에 safety가 없으면 화면이 «다시 만들기»를 보여 같은 요청이 되풀이될 수 있었다). */
 function isModerationError(err) {
-  return [err?.code, err?.error?.code].includes('moderation_blocked') || /moderation|safety|content policy/i.test(String(err?.message || ''));
+  return (
+    [err?.code, err?.error?.code].includes('moderation_blocked') ||
+    /moderation|safety|content policy/i.test(String(err?.message || ''))
+  );
 }
 
 function mapGenerateError(err) {
@@ -976,11 +1028,23 @@ function mapGenerateError(err) {
   const raw = String(err?.message || '');
   // 크레딧 · 지출 한도도 429로 오므로 몰림(429)보다 먼저 가른다(isBillingError 참고).
   if (isBillingError(err))
-    return { status: 500, code: 'credit', message: 'OpenAI 크레딧 잔액이 부족합니다. platform.openai.com에서 크레딧을 충전해 주세요.' };
+    return {
+      status: 500,
+      code: 'credit',
+      message: 'OpenAI 크레딧 잔액이 부족합니다. platform.openai.com에서 크레딧을 충전해 주세요.'
+    };
   if (status === 429)
-    return { status: 429, code: 'openai_busy', message: '지금 요청이 몰려 잠시 대기가 필요합니다. 10~20초 후 다시 시도해 주세요.' };
+    return {
+      status: 429,
+      code: 'openai_busy',
+      message: '지금 요청이 몰려 잠시 대기가 필요합니다. 10~20초 후 다시 시도해 주세요.'
+    };
   if (status === 401 || /api key|incorrect key/i.test(raw))
-    return { status: 500, code: 'key', message: 'API 키가 올바르지 않습니다. Firebase 시크릿(OPENAI_API_KEY)을 확인해 주세요.' };
+    return {
+      status: 500,
+      code: 'key',
+      message: 'API 키가 올바르지 않습니다. Firebase 시크릿(OPENAI_API_KEY)을 확인해 주세요.'
+    };
   if (isModerationError(err))
     return {
       status: 400,
@@ -988,10 +1052,22 @@ function mapGenerateError(err) {
       message: '입력한 제목·문구 또는 사진이 안전 기준에 걸렸어요. 문구를 바꾸거나 다시 촬영해 주세요.'
     };
   if (/timed? ?out|abort/i.test(raw))
-    return { status: 504, code: 'timeout', message: '생성 시간이 너무 오래 걸려 중단했습니다. 잠시 후 다시 시도해 주세요.' };
+    return {
+      status: 504,
+      code: 'timeout',
+      message: '생성 시간이 너무 오래 걸려 중단했습니다. 잠시 후 다시 시도해 주세요.'
+    };
   if (/fetch failed|network|ECONN|ENOTFOUND|EAI_AGAIN/i.test(raw))
-    return { status: 502, code: 'upstream', message: '인터넷 연결이 불안정합니다. 와이파이 연결을 확인하고 다시 시도해 주세요.' };
-  return { status: 500, code: 'unknown', message: 'AI 이미지 생성 중 알 수 없는 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.' };
+    return {
+      status: 502,
+      code: 'upstream',
+      message: '인터넷 연결이 불안정합니다. 와이파이 연결을 확인하고 다시 시도해 주세요.'
+    };
+  return {
+    status: 500,
+    code: 'unknown',
+    message: 'AI 이미지 생성 중 알 수 없는 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.'
+  };
 }
 
 app.post(
@@ -1036,7 +1112,9 @@ async function generateHandler(req, res) {
     const prompt = buildPrompt({ genre, mode, title, tagline });
     const images = await generateArt(req.file.path, req.file.mimetype, prompt, deadlineAt);
     const sec = ((Date.now() - t0) / 1000).toFixed(1);
-    console.log(`[generate] 완료 ${sec}초  (칸=${cell} · 모델=${MODEL} · 화질=${QUALITY} · 얼굴보존=${SENT_INPUT_FIDELITY ?? '보내지 않음(모델 기본)'})`);
+    console.log(
+      `[generate] 완료 ${sec}초  (칸=${cell} · 모델=${MODEL} · 화질=${QUALITY} · 얼굴보존=${SENT_INPUT_FIDELITY ?? '보내지 않음(모델 기본)'})`
+    );
     result = { status: 200, body: { images, meta: { genre, mode, seconds: Number(sec) } } };
   } catch (err) {
     console.error('[generate]', `칸=${cell}`, err?.status || '', err?.message || err);
@@ -1065,8 +1143,8 @@ async function generateHandler(req, res) {
 const KAKAO_REST_API_KEY = defineSecret('KAKAO_REST_API_KEY');
 const KAKAO_CLIENT_SECRET = defineSecret('KAKAO_CLIENT_SECRET');
 const KAKAO_REDIRECT_URI = 'https://asia-northeast3-inky-poster-studio.cloudfunctions.net/posterStudio/kakao/callback';
-const KAKAO_LINK_URL = 'https://poster.edutogether.kr';   // 메시지 템플릿의 링크 — 카카오 앱 [제품 링크 관리] › 웹 도메인에 등록한 주소
-const KAKAO_MEMO_MAX = 200;                                // 텍스트 템플릿 글자 상한(카카오 문서) — 넘치면 줄여 보낸다(저장은 원문 그대로)
+const KAKAO_LINK_URL = 'https://poster.edutogether.kr'; // 메시지 템플릿의 링크 — 카카오 앱 [제품 링크 관리] › 웹 도메인에 등록한 주소
+const KAKAO_MEMO_MAX = 200; // 텍스트 템플릿 글자 상한(카카오 문서) — 넘치면 줄여 보낸다(저장은 원문 그대로)
 const KAKAO_TIMEOUT_MS = 8_000;
 // 의견 요청 하나에 서버가 쓰는 시간 — 받은 순간부터 카운터 둘(각 최대 5초) · 저장 · 카카오까지. 카카오는 이 안에 남은 시간만 쓰고,
 // 다 쓰면 부르지 않는다(저장은 그대로, 기록에 «못 보냄»). 화면은 15초를 기다리므로(src/feedback.ts TIMEOUT_MS) 그보다 짧아야 한다 —
@@ -1094,9 +1172,14 @@ const FEEDBACK_DEVICES = ['phone', 'tablet-p', 'tablet-l', 'pc', 'unknown'];
 /* 마감(2026-11-08 Bumm님, 팀장 전달 — _docs/intents/2026-11-08-feedback-close): 행사 날 11/14 00:00(한국 시간)부터
    의견을 받지 않는다 — 저장 · 카카오 알림 없이 410. 시각은 feedback-window.json 한 곳이고 화면(src/feedback.ts)도 같은 파일을 읽는다.
    이미 받은 의견 · 내보내기 도구 · 90일 정리는 그대로다. 시각이 읽히지 않으면 함수가 시작되지 않는다(조용히 늘 열리거나 늘 닫히지 않게). */
-const FEEDBACK_CLOSES_AT_TEXT = JSON.parse(fs.readFileSync(new URL('./feedback-window.json', import.meta.url), 'utf8')).closesAt;
+const FEEDBACK_CLOSES_AT_TEXT = JSON.parse(
+  fs.readFileSync(new URL('./feedback-window.json', import.meta.url), 'utf8')
+).closesAt;
 const FEEDBACK_CLOSES_AT = Date.parse(FEEDBACK_CLOSES_AT_TEXT);
-if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+09:00$/.test(FEEDBACK_CLOSES_AT_TEXT || '') || !Number.isFinite(FEEDBACK_CLOSES_AT)) {
+if (
+  !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+09:00$/.test(FEEDBACK_CLOSES_AT_TEXT || '') ||
+  !Number.isFinite(FEEDBACK_CLOSES_AT)
+) {
   throw new Error('feedback-window.json의 closesAt이 «YYYY-MM-DDTHH:MM:SS+09:00» 모양이 아닙니다.');
 }
 
@@ -1112,7 +1195,11 @@ function _setKakaoFetchForTesting(fake) {
 // 글자 수는 코드 포인트로 센다(이모지 하나 = 1). 줄바꿈은 의견 글에만 남기고, 그 밖의 제어 문자는 지운다.
 const charCount = (s) => [...s].length;
 function cleanLine(value) {
-  return String(value).normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim();
+  return String(value)
+    .normalize('NFC')
+    .replace(/[\p{Cc}\p{Cf}]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 function cleanText(value) {
   return String(value)
@@ -1128,7 +1215,8 @@ function validateFeedback(body) {
   const keys = Object.keys(body);
   if (keys.length !== FEEDBACK_FIELDS.length || !FEEDBACK_FIELDS.every((k) => Object.hasOwn(body, k))) return null;
   const { name, text, version, screen, device, step } = body;
-  if (![name, text, version, screen, device].every((v) => typeof v === 'string') || !Number.isInteger(step)) return null;
+  if (![name, text, version, screen, device].every((v) => typeof v === 'string') || !Number.isInteger(step))
+    return null;
   const value = { name: cleanLine(name), text: cleanText(text), version, screen, device, step };
   if (!value.name || charCount(value.name) > FEEDBACK_NAME_MAX) return null;
   if (!value.text || charCount(value.text) > FEEDBACK_TEXT_MAX) return null;
@@ -1156,7 +1244,10 @@ function readFeedbackBody(req) {
 // 카카오 응답의 오류는 상태 · 오류 코드만 남긴다(본문에 토큰이 실릴 수 있어 통째로 남기지 않는다).
 function kakaoError(where, status, json) {
   const code = json?.error_code ?? json?.code ?? json?.error ?? '';
-  return Object.assign(new Error(`카카오 ${where} 실패: HTTP ${status}${code === '' ? '' : ` · ${code}`}`), { status, kakaoCode: code });
+  return Object.assign(new Error(`카카오 ${where} 실패: HTTP ${status}${code === '' ? '' : ` · ${code}`}`), {
+    status,
+    kakaoCode: code
+  });
 }
 // deadline(시각, ms)이 있으면 한 번의 상한은 «8초와 남은 시간 중 짧은 것»이고, 남은 시간이 없으면 부르지 않는다.
 async function kakaoCall(url, { where, form, token, deadline = Infinity } = {}) {
@@ -1202,7 +1293,12 @@ async function refreshKakaoToken(now = Date.now(), deadline = Infinity) {
   const { clientId, clientSecret } = kakaoKeys();
   const json = await kakaoCall('https://kauth.kakao.com/oauth/token', {
     where: '토큰 갱신',
-    form: { grant_type: 'refresh_token', client_id: clientId, refresh_token: owner.refreshToken, client_secret: clientSecret },
+    form: {
+      grant_type: 'refresh_token',
+      client_id: clientId,
+      refresh_token: owner.refreshToken,
+      client_secret: clientSecret
+    },
     deadline
   });
   const fields = { ...tokenFields(json, now), refreshedAt: new Date(now) };
@@ -1212,7 +1308,7 @@ async function refreshKakaoToken(now = Date.now(), deadline = Infinity) {
 
 async function sendKakaoMemo(text, now = Date.now(), deadline = Infinity) {
   const snap = await ownerRef().get();
-  if (!snap.exists) return false;   // 아직 연결 전 — 저장만 한다
+  if (!snap.exists) return false; // 아직 연결 전 — 저장만 한다
   let owner = snap.data();
   if (!owner.accessToken || !(owner.accessExpiresAt > now + 60_000)) owner = await refreshKakaoToken(now, deadline);
   const send = (token) =>
@@ -1232,7 +1328,7 @@ async function sendKakaoMemo(text, now = Date.now(), deadline = Infinity) {
     await send(owner.accessToken);
   } catch (err) {
     if (err.status !== 401) throw err;
-    owner = await refreshKakaoToken(now, deadline);   // 저장한 만료 시각보다 먼저 끊긴 토큰 — 한 번만 새로 받아 다시 보낸다
+    owner = await refreshKakaoToken(now, deadline); // 저장한 만료 시각보다 먼저 끊긴 토큰 — 한 번만 새로 받아 다시 보낸다
     await send(owner.accessToken);
   }
   return true;
@@ -1254,17 +1350,24 @@ async function feedbackCounter(collectionName, docId, limit) {
 async function feedbackHandler(req, res) {
   const now = Date.now();
   // 마감 뒤에는 본문도 읽지 않는다 — 카운터 · 저장 · 카카오 모두 없다.
-  if (now >= FEEDBACK_CLOSES_AT) return res.status(410).json({ error: '의견은 이제 받지 않아요.', code: 'feedback_closed' });
+  if (now >= FEEDBACK_CLOSES_AT)
+    return res.status(410).json({ error: '의견은 이제 받지 않아요.', code: 'feedback_closed' });
 
   const read = readFeedbackBody(req);
-  if (read.status) return res.status(read.status).json({ error: '의견 형식이 올바르지 않습니다.', code: 'feedback_invalid' });
+  if (read.status)
+    return res.status(read.status).json({ error: '의견 형식이 올바르지 않습니다.', code: 'feedback_invalid' });
   const value = validateFeedback(read.body);
   if (!value) return res.status(400).json({ error: '의견 형식이 올바르지 않습니다.', code: 'feedback_invalid' });
 
   const deadline = now + FEEDBACK_REPLY_BUDGET_MS;
   const bucket = Math.floor(now / RATE_LIMIT_WINDOW_MS);
-  const ipOk = await feedbackCounter('ipRateLimitBuckets', `feedback:${bucket}:${ipKey(clientIpForRateLimit(req))}`, FEEDBACK_IP_MAX);
-  const dayOk = ipOk && (await feedbackCounter('dailyBudgetBuckets', `feedback:${kstDateKey(now)}`, FEEDBACK_DAILY_MAX));
+  const ipOk = await feedbackCounter(
+    'ipRateLimitBuckets',
+    `feedback:${bucket}:${ipKey(clientIpForRateLimit(req))}`,
+    FEEDBACK_IP_MAX
+  );
+  const dayOk =
+    ipOk && (await feedbackCounter('dailyBudgetBuckets', `feedback:${kstDateKey(now)}`, FEEDBACK_DAILY_MAX));
   if (!ipOk || !dayOk) return res.status(429).json({ error: '잠시 뒤에 다시 보내 주세요.', code: 'feedback_busy' });
 
   let id;
@@ -1289,7 +1392,8 @@ app.post('/feedback', checkBoothToken, (req, res) => feedbackHandler(req, res));
 /* 카카오 연결(처음 한 번 — Bumm님이 /kakao/start를 열어 로그인 · «카카오톡 메시지 전송» 동의).
    state는 한 번만 쓰고(받으면 바로 지움) 10분 뒤 만료된다. 처음 연결한 카카오 계정 하나에 묶는다 —
    다른 계정이 연결을 시도하면 덮어쓰지 않는다(바꾸려면 Firestore 콘솔에서 kakaoAuth/owner를 지운다). */
-const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const escapeHtml = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 function kakaoPage(res, status, title, lines) {
   res
     .status(status)
@@ -1318,13 +1422,22 @@ app.get('/kakao/start', async (req, res) => {
     console.error('[kakao] 연결 준비 실패:', err?.message || err);
     return kakaoPage(res, 503, '지금은 연결할 수 없어요', ['잠시 뒤에 다시 열어 주세요.']);
   }
-  const q = new URLSearchParams({ client_id: clientId, redirect_uri: KAKAO_REDIRECT_URI, response_type: 'code', scope: 'talk_message', state });
+  const q = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: KAKAO_REDIRECT_URI,
+    response_type: 'code',
+    scope: 'talk_message',
+    state
+  });
   res.set('cache-control', 'no-store').redirect(302, `https://kauth.kakao.com/oauth/authorize?${q}`);
 });
 
 app.get('/kakao/callback', async (req, res) => {
   const { code, state, error } = req.query;
-  if (error) return kakaoPage(res, 400, '연결하지 않았어요', ['카카오 로그인 · 동의를 마치지 않았습니다. 처음부터 다시 열어 주세요.']);
+  if (error)
+    return kakaoPage(res, 400, '연결하지 않았어요', [
+      '카카오 로그인 · 동의를 마치지 않았습니다. 처음부터 다시 열어 주세요.'
+    ]);
   if (typeof code !== 'string' || typeof state !== 'string' || !/^[0-9a-f]{32}$/.test(state)) {
     return kakaoPage(res, 400, '연결할 수 없어요', ['주소가 올바르지 않습니다. 처음부터 다시 열어 주세요.']);
   }
@@ -1341,25 +1454,42 @@ app.get('/kakao/callback', async (req, res) => {
       pending.expiresAt > Date.now() &&
       expected.length === 32 &&
       crypto.timingSafeEqual(Buffer.from(sha256Hex(state), 'hex'), expected);
-    if (!ok) return kakaoPage(res, 400, '연결 시간이 지났어요', ['10분 안에 마치지 못했거나 이미 쓴 주소입니다. 처음부터 다시 열어 주세요.']);
+    if (!ok)
+      return kakaoPage(res, 400, '연결 시간이 지났어요', [
+        '10분 안에 마치지 못했거나 이미 쓴 주소입니다. 처음부터 다시 열어 주세요.'
+      ]);
 
     const now = Date.now();
     const { clientId, clientSecret } = kakaoKeys();
     const token = await kakaoCall('https://kauth.kakao.com/oauth/token', {
       where: '토큰 받기',
-      form: { grant_type: 'authorization_code', client_id: clientId, redirect_uri: KAKAO_REDIRECT_URI, code, client_secret: clientSecret }
+      form: {
+        grant_type: 'authorization_code',
+        client_id: clientId,
+        redirect_uri: KAKAO_REDIRECT_URI,
+        code,
+        client_secret: clientSecret
+      }
     });
-    const me = await kakaoCall('https://kapi.kakao.com/v2/user/me', { where: '사용자 확인', token: token.access_token });
+    const me = await kakaoCall('https://kapi.kakao.com/v2/user/me', {
+      where: '사용자 확인',
+      token: token.access_token
+    });
     const userId = String(me.id ?? '');
     if (!userId) throw new Error('카카오 사용자 번호가 비어 있습니다');
     const ownerSnap = await ownerRef().get();
     if (ownerSnap.exists && ownerSnap.data().userId !== userId) {
-      return kakaoPage(res, 403, '이미 다른 카카오 계정이 연결돼 있어요', ['처음 연결한 계정만 알림을 받습니다. 바꾸려면 운영자에게 알려 주세요.']);
+      return kakaoPage(res, 403, '이미 다른 카카오 계정이 연결돼 있어요', [
+        '처음 연결한 계정만 알림을 받습니다. 바꾸려면 운영자에게 알려 주세요.'
+      ]);
     }
     await ownerRef().set({ userId, ...tokenFields(token, now), connectedAt: new Date(now) });
     let sent = false;
     try {
-      sent = await sendKakaoMemo('Poster Studio 의견 알림이 연결됐어요. 앞으로 «의견 보내기»로 들어온 의견이 여기로 옵니다.', now);
+      sent = await sendKakaoMemo(
+        'Poster Studio 의견 알림이 연결됐어요. 앞으로 «의견 보내기»로 들어온 의견이 여기로 옵니다.',
+        now
+      );
     } catch (err) {
       console.error('[kakao] 시험 메시지 실패:', err?.message || err);
     }
@@ -1368,7 +1498,9 @@ app.get('/kakao/callback', async (req, res) => {
       res,
       200,
       '카카오톡 알림 연결 완료',
-      sent ? ['카카오톡 «나와의 채팅»에 시험 메시지를 보냈습니다. 이 창은 닫아도 됩니다.'] : ['연결은 저장했지만 시험 메시지를 보내지 못했습니다. 팀장에게 알려 주세요.']
+      sent
+        ? ['카카오톡 «나와의 채팅»에 시험 메시지를 보냈습니다. 이 창은 닫아도 됩니다.']
+        : ['연결은 저장했지만 시험 메시지를 보내지 못했습니다. 팀장에게 알려 주세요.']
     );
   } catch (err) {
     console.error('[kakao] 연결 실패:', err?.message || err);
@@ -1577,7 +1709,12 @@ async function cleanupOldCounters(dbInstance = db, now = Date.now()) {
 
 // 현장 의견은 받은 지 90일이 지나면 지운다(2026-11-05 Bumm님 9 ① — 받기를 마치면 내려받아 넘긴 뒤 먼저 지우고, 이것은 잊었을 때의 안전장치다).
 async function cleanupOldFeedback(dbInstance = db, now = Date.now()) {
-  const deleted = await _deleteOldDocsInCollection(dbInstance, FEEDBACK_COLLECTION, new Date(now - FEEDBACK_TTL_MS), 'createdAt');
+  const deleted = await _deleteOldDocsInCollection(
+    dbInstance,
+    FEEDBACK_COLLECTION,
+    new Date(now - FEEDBACK_TTL_MS),
+    'createdAt'
+  );
   if (deleted) console.log(`[cleanupOldFeedback] ${FEEDBACK_COLLECTION}: ${deleted}건 삭제`);
   return deleted;
 }
@@ -1585,7 +1722,9 @@ async function cleanupOldFeedback(dbInstance = db, now = Date.now()) {
 // 세 일은 서로 막지 않는다 — 하나가 실패해도 나머지는 돈다(시험은 jobs를 바꿔 끼운다 — 11/8 종합감사).
 // 카카오 토큰 갱신(10 A): 매일 한 번 갱신하면 리프레시 토큰의 남은 기간이 1개월 이하가 되는 날 카카오가 새 토큰을 주고 함수가 덮어쓴다 —
 // 의견이 뜸해도 만료되지 않아 다시 동의할 일이 없다. 연결 전이면 아무것도 하지 않는다.
-async function dailyMaintenance(jobs = { counters: cleanupOldCounters, feedback: cleanupOldFeedback, kakao: refreshKakaoToken }) {
+async function dailyMaintenance(
+  jobs = { counters: cleanupOldCounters, feedback: cleanupOldFeedback, kakao: refreshKakaoToken }
+) {
   try {
     const total = await jobs.counters();
     console.log(`[cleanupOldCounters] 완료, 총 ${total}건 삭제`);

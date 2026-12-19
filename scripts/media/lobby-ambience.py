@@ -26,19 +26,26 @@ def low(x, hi):
 
 
 def main(argv):
-    a = list(argv); opt = {'--steps': '', '--rustle': '', '--seed': '3'}
+    a = list(argv)
+    opt = {'--steps': '', '--rustle': '', '--seed': '3'}
     for k in list(opt):
         if k in a:
-            i = a.index(k); opt[k] = a[i + 1]; del a[i:i + 2]
-    if len(a) != 2: print(__doc__); return 2
+            i = a.index(k)
+            opt[k] = a[i + 1]
+            del a[i:i + 2]
+    if len(a) != 2:
+        print(__doc__)
+        return 2
     out, dur = a[0], float(a[1])
     rng = np.random.default_rng(int(opt['--seed']))
-    n = int(SR * dur); t = np.arange(n) / SR
+    n = int(SR * dur)
+    t = np.arange(n) / SR
     mix = np.zeros(n)
     # 1) 먼 웅성거림: 목소리 대역 잡음 6겹, 각자 3~6Hz 음절 리듬으로 세기가 오르내림
     for _ in range(6):
         v = band(rng.standard_normal(n), 250, 1800)
-        rate = rng.uniform(2.5, 5.5); ph = rng.uniform(0, 2 * np.pi)
+        rate = rng.uniform(2.5, 5.5)
+        ph = rng.uniform(0, 2 * np.pi)
         env = np.clip(0.55 + 0.45 * np.sin(2 * np.pi * rate * t + ph) + 0.25 * rng.standard_normal(n).cumsum() / np.sqrt(n) * 20, 0, 1.3)
         env = low(env, 8)
         mix += v * env * 0.010
@@ -47,14 +54,18 @@ def main(argv):
     mix += band(rng.standard_normal(n), 2000, 7000) * 0.0025
     # 3) 팝콘 «톡»: 드문드문
     for s in rng.uniform(0, dur, int(dur * 2.2)):
-        i = int(s * SR); m = int(0.012 * SR)
-        if i + m >= n: continue
+        i = int(s * SR)
+        m = int(0.012 * SR)
+        if i + m >= n:
+            continue
         click = band(rng.standard_normal(m), 900, 4500) * np.exp(-np.arange(m) / (0.002 * SR))
         mix[i:i + m] += click * rng.uniform(0.010, 0.022)
     # 4) 발소리
     for s in [float(x) for x in opt['--steps'].split(',') if x]:
-        i = int(s * SR); m = int(0.16 * SR)
-        if i + m >= n: continue
+        i = int(s * SR)
+        m = int(0.16 * SR)
+        if i + m >= n:
+            continue
         k = np.arange(m) / SR
         thud = low(rng.standard_normal(m), 260) * np.exp(-k / 0.035) * 0.09
         scuff = band(rng.standard_normal(m), 1500, 6000) * np.exp(-k / 0.018) * 0.025
@@ -64,12 +75,16 @@ def main(argv):
         s0, s1 = (float(v) for v in span.split('-'))
         i0, i1 = int(s0 * SR), min(int(s1 * SR), n)
         m = i1 - i0
-        if m <= 0: continue
+        if m <= 0:
+            continue
         env = np.sin(np.linspace(0, np.pi, m)) ** 1.5 * (0.6 + 0.4 * np.abs(np.sin(np.linspace(0, 9 * np.pi, m))))
         mix[i0:i1] += band(rng.standard_normal(m), 1200, 8000) * env * 0.03
     mix = np.clip(mix, -1, 1)
     with wave.open(out, 'wb') as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix * 32767).astype(np.int16).tobytes())
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes((mix * 32767).astype(np.int16).tobytes())
     print('저장', out, f'{dur}초 · 최대 {np.abs(mix).max():.3f} · 평균 {np.abs(mix).mean():.4f}')
     return 0
 

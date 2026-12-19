@@ -44,7 +44,8 @@ def last_frame(path):
     """끝에서 0.5초 안의 프레임을 모두 풀어 마지막 장만 쓴다(영상 끝을 정확히 찾는 가장 단순한 길)."""
     p = subprocess.run(['ffmpeg', '-v', 'error', '-sseof', '-0.5', '-i', path, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, check=True)
     n = len(p.stdout) // (W * H * 3)
-    if n < 1: raise SystemExit(f'{path}: 마지막 프레임을 못 읽음')
+    if n < 1:
+        raise SystemExit(f'{path}: 마지막 프레임을 못 읽음')
     return np.frombuffer(p.stdout, np.uint8)[(n - 1) * W * H * 3:].reshape(H, W, 3)
 
 
@@ -52,8 +53,10 @@ def check_cues(cues, duration):
     bad = []
     for i, c in enumerate(cues):
         if c.get('kind') not in ('count', 'say') or not (0 <= c['from'] < c['to'] <= duration + 1e-6):
-            bad.append(f'{i}번 신호의 종류·시각이 틀림'); continue
-        if c['kind'] == 'count' and c['text'] not in ('3', '2', '1'): bad.append(f'{i}번 숫자는 3·2·1만')
+            bad.append(f'{i}번 신호의 종류·시각이 틀림')
+            continue
+        if c['kind'] == 'count' and c['text'] not in ('3', '2', '1'):
+            bad.append(f'{i}번 숫자는 3·2·1만')
         if c['kind'] == 'say' and not (0 < c['y'] <= 20 and 19 <= c['x'] <= 81 and c['text'].strip()):
             bad.append(f'{i}번 말풍선이 위 20% 띠·가운데 62% 밖이거나 비었음')
     return bad
@@ -61,11 +64,14 @@ def check_cues(cues, duration):
 
 def encode(mode, item, out):
     src = item['source']
-    if not os.path.exists(src): raise SystemExit(f'{mode}: 파일 없음 {src}')
+    if not os.path.exists(src):
+        raise SystemExit(f'{mode}: 파일 없음 {src}')
     video, audio, duration = probe(src)
     problems = []
-    if not video or (int(video['width']), int(video['height'])) != (W, H): problems.append(f'크기가 {W}×{H}가 아님')
-    if not audio: problems.append('소리가 없음(촬영 화면 영상은 생활 소리가 있어야 한다)')
+    if not video or (int(video['width']), int(video['height'])) != (W, H):
+        problems.append(f'크기가 {W}×{H}가 아님')
+    if not audio:
+        problems.append('소리가 없음(촬영 화면 영상은 생활 소리가 있어야 한다)')
     tmp = os.path.join(out, f'{mode}.tmp.mp4')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-map', '0:v:0', '-map', '0:a:0?', '-map_metadata', '-1',
                     '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p',
@@ -73,21 +79,25 @@ def encode(mode, item, out):
                     '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
                     '-c:a', 'aac', '-b:a', '128k', '-ac', '2', '-ar', '48000', '-fflags', '+bitexact', '-flags:v', '+bitexact', '-flags:a', '+bitexact',
                     '-movflags', '+faststart', tmp], check=True)
-    data = open(tmp, 'rb').read(); sha = hashlib.sha256(data).hexdigest()
+    data = open(tmp, 'rb').read()
+    sha = hashlib.sha256(data).hexdigest()
     name = f'{mode}-{sha[:12]}.mp4'
     for old in os.listdir(out):
-        if old.startswith(mode + '-') and old.endswith('.mp4') and old != name: os.remove(os.path.join(out, old))
+        if old.startswith(mode + '-') and old.endswith('.mp4') and old != name:
+            os.remove(os.path.join(out, old))
     os.replace(tmp, os.path.join(out, name))
     frame = first_frame(os.path.join(out, name))
     still = os.path.join(out, f'{mode}.webp')
     Image.fromarray(frame).save(still, quality=92, method=6)
     seam = float(np.abs(np.asarray(Image.open(still).convert('RGB'), float) - frame.astype(float)).mean())
-    if seam >= 2: problems.append(f'정지 그림 대 첫 프레임 {seam:.2f}(2 미만이어야 함)')
+    if seam >= 2:
+        problems.append(f'정지 그림 대 첫 프레임 {seam:.2f}(2 미만이어야 함)')
     end = last_frame(os.path.join(out, name))
     end_still = os.path.join(out, f'{mode}-end.webp')
     Image.fromarray(end).save(end_still, quality=92, method=6)
     end_seam = float(np.abs(np.asarray(Image.open(end_still).convert('RGB'), float) - end.astype(float)).mean())
-    if end_seam >= 2: problems.append(f'끝 정지 그림 대 마지막 프레임 {end_seam:.2f}(2 미만이어야 함)')
+    if end_seam >= 2:
+        problems.append(f'끝 정지 그림 대 마지막 프레임 {end_seam:.2f}(2 미만이어야 함)')
     _, _, out_duration = probe(os.path.join(out, name))
     cues = item.get('cues', [])
     problems += check_cues(cues, out_duration)
@@ -108,25 +118,31 @@ def pending(mode):
 def run(listing, out):
     os.makedirs(out, exist_ok=True)
     unknown = sorted(set(listing) - set(MODES))
-    if unknown or not listing: raise SystemExit(f'목록은 solo·group 중 하나 이상이어야 한다(모르는 항목: {unknown})')
+    if unknown or not listing:
+        raise SystemExit(f'목록은 solo·group 중 하나 이상이어야 한다(모르는 항목: {unknown})')
     manifest, bad = [], []
     for mode in MODES:
-        if mode not in listing: manifest.append(pending(mode)); continue
+        if mode not in listing:
+            manifest.append(pending(mode))
+            continue
         entry, problems = encode(mode, listing[mode], out)
         manifest.append(entry)
-        if problems: bad.append(mode)
+        if problems:
+            bad.append(mode)
     return manifest, bad
 
 
 def selftest():
     """합성 영상으로: ① 같은 입력이면 같은 해시 ② 정상 입력은 통과 ③ 소리 없는 입력·띠 밖 말풍선은 실패 ④ 끝 정지 그림은 마지막 프레임(첫 프레임과 다름)."""
     with tempfile.TemporaryDirectory() as tmp:
-        src = os.path.join(tmp, 'src.mp4'); mute = os.path.join(tmp, 'mute.mp4')
+        src = os.path.join(tmp, 'src.mp4')
+        mute = os.path.join(tmp, 'mute.mp4')
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'testsrc2=size={W}x{H}:rate=24:duration=3', '-f', 'lavfi', '-i',
                         'sine=frequency=440:sample_rate=48000:duration=3', '-shortest', '-c:v', 'libx264', '-crf', '18', '-c:a', 'aac', src], check=True)
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', f'testsrc2=size={W}x{H}:rate=24:duration=3', '-c:v', 'libx264', mute], check=True)
         good = {'solo': {'source': src, 'cues': [{'kind': 'count', 'from': 1, 'to': 1.5, 'text': '3'}, {'kind': 'say', 'from': 0.5, 'to': 1, 'text': '하나', 'x': 50, 'y': 10}]}}
-        a, bad_a = run(good, os.path.join(tmp, 'a')); b, bad_b = run(good, os.path.join(tmp, 'b'))
+        a, bad_a = run(good, os.path.join(tmp, 'a'))
+        b, bad_b = run(good, os.path.join(tmp, 'b'))
         checks = {
             '같은 입력이면 같은 해시': a[0]['sha256'] == b[0]['sha256'],
             '정상 입력은 통과': not bad_a and not bad_b and a[1]['status'] == 'pending',
@@ -137,20 +153,32 @@ def selftest():
             '띠 밖 말풍선은 실패': run({'group': {'source': src, 'cues': [{'kind': 'say', 'from': 0, 'to': 1, 'text': '아래', 'x': 50, 'y': 60}]}},
                                     os.path.join(tmp, 'd'))[1] == ['group'],
         }
-    for k, v in checks.items(): print(f'{"통과" if v else "실패"}: {k}')
+    for k, v in checks.items():
+        print(f'{"통과" if v else "실패"}: {k}')
     return 0 if all(checks.values()) else 1
 
 
 def main(argv):
-    if argv == ['--selftest']: return selftest()
-    if len(argv) != 2: print(__doc__); return 2
+    if argv == ['--selftest']:
+        return selftest()
+    if len(argv) != 2:
+        print(__doc__)
+        return 2
     listing_path, out = argv
-    try: listing = json.load(open(listing_path, encoding='utf-8'))
-    except (OSError, ValueError) as err: print(f'목록을 못 읽음: {err}'); return 2
-    try: manifest, bad = run(listing, out)
-    except SystemExit as err: print(err); return 2
+    try:
+        listing = json.load(open(listing_path, encoding='utf-8'))
+    except (OSError, ValueError) as err:
+        print(f'목록을 못 읽음: {err}')
+        return 2
+    try:
+        manifest, bad = run(listing, out)
+    except SystemExit as err:
+        print(err)
+        return 2
     print(json.dumps(manifest, ensure_ascii=False, indent=2))
-    if bad: print('검사 실패: ' + ', '.join(bad), file=sys.stderr); return 1
+    if bad:
+        print('검사 실패: ' + ', '.join(bad), file=sys.stderr)
+        return 1
     return 0
 
 
