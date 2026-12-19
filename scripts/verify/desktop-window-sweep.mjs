@@ -228,7 +228,8 @@ async function sweep(screen, withWeb) {
     const rd = await resize(D, hD, w, h, FORCE ?? 1);
     if (withWeb) await resize(Wb, hW, w, h, FORCE ?? 1);
     const d = await D.ev(MEASURE), v = withWeb ? await Wb.ev(MEASURE) : null;
-    const sels = exclusions(screen, w, h);
+    // 배율을 강제하면 CSS가 보는 높이는 소수다(125%에서 1100×698을 달라고 하면 visualViewport 699.2 — 창 화소 ÷ 배율과도 다르다). 낮은 창 규칙의 경계(desktop.css 699.01)는 그 실제 값으로 가른다 — desktop.css 699.01 경계와 같은 값으로 가른다(12/19)
+    const sels = exclusions(screen, w, await D.ev('visualViewport.height'));
     const exD = withWeb ? await excludedKeys(D, sels) : [], exV = withWeb ? await excludedKeys(Wb, sels) : [];
     const j = judge(screen, w, h, d, v, exD, exV);
     rows.push({ size: `${w}x${h}`, client: [rd.clientW, rd.clientH], dpr: d.dpr, scroll: d.sh > d.ih + 1, rects: d.rects, ...j });
