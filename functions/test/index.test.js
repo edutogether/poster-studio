@@ -191,7 +191,9 @@ test('buildPrompt: 제목/문구가 없으면 concept 문장 자체를 안 넣�
 
 const GENRE_KEYS = ['animation', 'fantasy', 'sf', 'hero', 'mystery', 'director', 'sports', 'music'];
 // 라이브(7ad0ad5) buildPrompt가 실제로 낸 문장 48건(장르 8 × 혼자/단체 × 제목 세 가지) — 후보의 v1은 이것과 글자 하나까지 같아야 한다.
-const V1_LIVE = JSON.parse(fs.readFileSync(new globalThis.URL('./fixtures/prompt-v1-7ad0ad5.json', import.meta.url), 'utf8'));
+const V1_LIVE = JSON.parse(
+  fs.readFileSync(new globalThis.URL('./fixtures/prompt-v1-7ad0ad5.json', import.meta.url), 'utf8')
+);
 // Bumm님 확정 16칸(2026-10-25) — 동결본의 기본 선택표. 칸을 바꾸면 이 시험도 함께 바꾼다.
 const FROZEN_CELLS = {
   sf: { solo: 'v1plus2', group: 'v1' },
@@ -225,15 +227,26 @@ test('buildPrompt v1: 판을 v1으로 고르면 라이브 7ad0ad5와 글자 하�
 });
 
 // 6886bfc(개선 지시문 v2)의 buildPrompt가 히어로 단체에 낸 문장 4건 — 되살린 v2 히어로 단체는 이것과 글자 하나까지 같아야 한다.
-const V2_HERO_GROUP = JSON.parse(fs.readFileSync(new globalThis.URL('./fixtures/prompt-v2-hero-group-6886bfc.json', import.meta.url), 'utf8'));
+const V2_HERO_GROUP = JSON.parse(
+  fs.readFileSync(new globalThis.URL('./fixtures/prompt-v2-hero-group-6886bfc.json', import.meta.url), 'utf8')
+);
 test('buildPrompt v2(히어로 단체만): 6886bfc가 낸 문장과 글자 하나까지 같고, 다른 칸 · 없는 판은 오류로 막는다', () => {
   expect(V2_HERO_GROUP.cases.length).toBe(4);
   for (const c of V2_HERO_GROUP.cases) {
-    expect(buildPrompt({ genre: 'hero', mode: 'group', title: c.title, tagline: c.tagline }), c.title || '제목 없음').toBe(c.prompt);
+    expect(
+      buildPrompt({ genre: 'hero', mode: 'group', title: c.title, tagline: c.tagline }),
+      c.title || '제목 없음'
+    ).toBe(c.prompt);
   }
-  expect(() => buildPrompt({ genre: 'hero', mode: 'solo', title: '', tagline: '', variant: 'v2' })).toThrow(/히어로 단체에만/);
-  expect(() => buildPrompt({ genre: 'sf', mode: 'group', title: '', tagline: '', variant: 'v2' })).toThrow(/히어로 단체에만/);
-  expect(() => buildPrompt({ genre: 'hero', mode: 'group', title: '', tagline: '', variant: 'v1plus3' })).toThrow(/알 수 없는 지시문 판/);
+  expect(() => buildPrompt({ genre: 'hero', mode: 'solo', title: '', tagline: '', variant: 'v2' })).toThrow(
+    /히어로 단체에만/
+  );
+  expect(() => buildPrompt({ genre: 'sf', mode: 'group', title: '', tagline: '', variant: 'v2' })).toThrow(
+    /히어로 단체에만/
+  );
+  expect(() => buildPrompt({ genre: 'hero', mode: 'group', title: '', tagline: '', variant: 'v1plus3' })).toThrow(
+    /알 수 없는 지시문 판/
+  );
   expect(() => promptVersionFor('hero', 'group', 'v9')).toThrow(/알 수 없는 지시문 판/);
 });
 
@@ -245,7 +258,15 @@ test('buildPrompt v1plus: 판타지(와 SF 단체)는 v1 그대로, 나머지는
       const plus = buildPrompt({ ...story, variant: 'v1plus' });
       if (genre === 'fantasy' || (genre === 'sf' && mode === 'group')) expect(plus, `${genre}/${mode}`).toBe(v1);
       else expect(plus, `${genre}/${mode}`).not.toBe(v1);
-      for (const keep of ['FULLY VISIBLE', 'never crop or cut off the top of the head', 'BOTTOM THIRD', 'NO text, NO letters', 'Safe, wholesome, child-appropriate', 'This film is titled', mode === 'group' ? 'ENSEMBLE CAST' : 'single lead star']) {
+      for (const keep of [
+        'FULLY VISIBLE',
+        'never crop or cut off the top of the head',
+        'BOTTOM THIRD',
+        'NO text, NO letters',
+        'Safe, wholesome, child-appropriate',
+        'This film is titled',
+        mode === 'group' ? 'ENSEMBLE CAST' : 'single lead star'
+      ]) {
         expect(plus, `${genre}/${mode}: ${keep}`).toContain(keep);
       }
       // 개선판(v2)의 얼굴 크기 · 가로 % 구도 지시는 쓰지 않는다(단체 몸 잘림 · 혼자 얼굴 쏠림의 원인 — Bumm님 채점)
@@ -258,7 +279,9 @@ test('buildPrompt v1plus: 장르마다 채점에서 좋았던 것이 들어간�
   const p = (genre, mode = 'solo') => buildPrompt({ genre, mode, title: '', tagline: '', variant: 'v1plus' });
   for (const mode of ['solo', 'group']) expect(p('animation', mode)).toMatch(/fully 3D animated characters/);
   expect(p('sf')).toMatch(/brighter than the background/);
-  for (const genre of ['hero', 'director', 'sports', 'music']) for (const mode of ['solo', 'group']) expect(p(genre, mode), `${genre}/${mode} 장르 의상`).toMatch(/outfits?|suits?|uniforms?/);
+  for (const genre of ['hero', 'director', 'sports', 'music'])
+    for (const mode of ['solo', 'group'])
+      expect(p(genre, mode), `${genre}/${mode} 장르 의상`).toMatch(/outfits?|suits?|uniforms?/);
   expect(p('hero')).toMatch(/no emblem/);
   expect(p('hero')).not.toMatch(/at dusk/);
   expect(p('sports')).not.toMatch(/triumphant golden/);
@@ -278,7 +301,15 @@ test('buildPrompt v1plus2: 고르신 그림의 공통점 — 혼자는 소품 ·
       const story = { genre, mode, title: '별을 찾는 아이', tagline: '우주 너머, 미지의 세계로' };
       const p = buildPrompt({ ...story, variant: 'v1plus2' });
       expect(p, `${genre}/${mode}`).not.toBe(buildPrompt({ ...story, variant: 'v1' }));
-      for (const keep of ['never crop or cut off the top of the head', 'BOTTOM THIRD', 'NO text, NO letters', 'Safe, wholesome, child-appropriate', 'This film is titled', 'Transform the uploaded photo', mode === 'group' ? 'ENSEMBLE CAST' : 'single lead star']) {
+      for (const keep of [
+        'never crop or cut off the top of the head',
+        'BOTTOM THIRD',
+        'NO text, NO letters',
+        'Safe, wholesome, child-appropriate',
+        'This film is titled',
+        'Transform the uploaded photo',
+        mode === 'group' ? 'ENSEMBLE CAST' : 'single lead star'
+      ]) {
         expect(p, `${genre}/${mode}: ${keep}`).toContain(keep);
       }
       expect(p).toMatch(/bright, clean key light/);
@@ -312,9 +343,14 @@ test('buildPrompt v1plus2: 고르신 그림의 공통점 — 혼자는 소품 ·
 
 test('buildPrompt: 이름 · 단체명 · 출연진은 넘겨도 지시문에 들어가지 않는다(화면 고지 약속) — v1 · v1plus · v1plus2 · v2(히어로 단체) 모두', () => {
   const pii = { name: '홍길동', groupName: '별빛반', members: '김철수, 이영희' };
-  const prompts = ['v1', 'v1plus', 'v1plus2'].map((variant) => [variant, buildPrompt({ genre: 'music', mode: 'group', title: '우주 탐험', tagline: '', ...pii, variant })]);
+  const prompts = ['v1', 'v1plus', 'v1plus2'].map((variant) => [
+    variant,
+    buildPrompt({ genre: 'music', mode: 'group', title: '우주 탐험', tagline: '', ...pii, variant })
+  ]);
   prompts.push(['v2', buildPrompt({ genre: 'hero', mode: 'group', title: '우주 탐험', tagline: '', ...pii })]);
-  for (const [variant, p] of prompts) for (const word of ['홍길동', '별빛반', '김철수', '이영희']) expect(p.includes(word), `${variant}: ${word}`).toBe(false);
+  for (const [variant, p] of prompts)
+    for (const word of ['홍길동', '별빛반', '김철수', '이영희'])
+      expect(p.includes(word), `${variant}: ${word}`).toBe(false);
 });
 
 // ── parseMultipart(실제 OpenAI 호출 없이 업로드 파싱만 검증) ──────────
@@ -439,10 +475,9 @@ for (const filename of PATH_ESCAPE_FILENAMES) {
     expect(req.file, '정상 이미지이므로 파일 자체는 받아들여져야 한다').toBeTruthy();
 
     const resolved = path.resolve(req.file.path);
-    expect(
-      path.dirname(resolved),
-      `임시 파일은 UPLOAD_DIR 바로 아래여야 한다 (실제: ${resolved})`
-    ).toBe(path.resolve(UPLOAD_DIR));
+    expect(path.dirname(resolved), `임시 파일은 UPLOAD_DIR 바로 아래여야 한다 (실제: ${resolved})`).toBe(
+      path.resolve(UPLOAD_DIR)
+    );
     expect(
       path.basename(resolved),
       '파일명은 서버가 만든 "시각-무작위12자리"여야 하고 클라이언트 값이 섞이면 안 된다'
@@ -492,7 +527,10 @@ test('mapGenerateError: 알 수 없는 오류는 500 + 원문(raw) 노출 없이
   const raw = 'internal upstream stack trace with sensitive path /var/secret/x.js:42';
   const { status, message } = mapGenerateError({ message: raw });
   expect(status).toBe(500);
-  expect(!message.includes('stack trace') && !message.includes('/var/secret'), '원문이 그대로 노출되면 안 된다: ' + message).toBeTruthy();
+  expect(
+    !message.includes('stack trace') && !message.includes('/var/secret'),
+    '원문이 그대로 노출되면 안 된다: ' + message
+  ).toBeTruthy();
 });
 
 // 화면은 실패 종류를 문구가 아니라 code로 가른다(2026-10-16, src/generateFailure.ts) — 종류마다 code가 하나씩 정해져 있어야 한다.
@@ -501,9 +539,24 @@ test('mapGenerateError: 실패 종류마다 화면이 가를 code를 준다', ()
     [{ status: 429, message: 'Rate limit exceeded' }, 'openai_busy'],
     [{ message: 'You exceeded your current quota, billing details required' }, 'credit'],
     // 실제 OpenAI는 잔액 · 지출 한도도 429로 준다 — 몰림(openai_busy)으로 읽으면 안 된다(2026-10-25)
-    [{ status: 429, code: 'credit_balance_exhausted', type: 'insufficient_quota', message: 'Your organization has no prepaid credits remaining.' }, 'credit'],
+    [
+      {
+        status: 429,
+        code: 'credit_balance_exhausted',
+        type: 'insufficient_quota',
+        message: 'Your organization has no prepaid credits remaining.'
+      },
+      'credit'
+    ],
     [{ status: 429, code: 'project_spend_limit_exceeded', message: 'Project spend limit reached.' }, 'credit'],
-    [{ status: 429, error: { code: 'organization_spend_limit_exceeded' }, message: '429 Organization spend limit reached.' }, 'credit'],
+    [
+      {
+        status: 429,
+        error: { code: 'organization_spend_limit_exceeded' },
+        message: '429 Organization spend limit reached.'
+      },
+      'credit'
+    ],
     [{ status: 401, message: 'Incorrect API key provided' }, 'key'],
     [{ message: 'Your request was rejected by our content moderation system' }, 'safety'],
     [{ message: 'Request timed out' }, 'timeout'],
@@ -522,16 +575,20 @@ const TEST_SERVER_MAX_BODY = 32 * 1024 * 1024;
 // 이 포트를 줄 때가 있어 시험 하나가 가끔 빨간불이 됐다(2026-10-25 실측, 다시 돌리면 통과). 막힌 포트를 받으면 닫고 다시 받는다.
 // 목록: https://fetch.spec.whatwg.org/#port-blocking
 const FETCH_BLOCKED_PORTS = new Set([
-  1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95, 101, 102, 103, 104, 109, 110, 111, 113, 115, 117, 119, 123, 135,
-  137, 139, 143, 161, 179, 389, 427, 465, 512, 513, 514, 515, 526, 530, 531, 532, 540, 548, 554, 556, 563, 587, 601, 636, 989, 990, 993, 995, 1719, 1720,
-  1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080
+  1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95, 101, 102, 103, 104, 109, 110,
+  111, 113, 115, 117, 119, 123, 135, 137, 139, 143, 161, 179, 389, 427, 465, 512, 513, 514, 515, 526, 530, 531, 532,
+  540, 548, 554, 556, 563, 587, 601, 636, 989, 990, 993, 995, 1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061,
+  6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080
 ]);
 async function listenAvoidingBlockedPorts(server, firstPort = 0) {
   for (let i = 0, port = firstPort; i < 20; i++, port = 0) {
     const bound = await new Promise((resolve) => {
-      const onError = () => resolve(false);   // 처음 시도한 포트가 이미 쓰이고 있으면 빈 포트(0)로 넘어간다
+      const onError = () => resolve(false); // 처음 시도한 포트가 이미 쓰이고 있으면 빈 포트(0)로 넘어간다
       server.once('error', onError);
-      server.listen(port, '127.0.0.1', () => { server.off('error', onError); resolve(true); });
+      server.listen(port, '127.0.0.1', () => {
+        server.off('error', onError);
+        resolve(true);
+      });
     });
     if (!bound) continue;
     if (!FETCH_BLOCKED_PORTS.has(server.address().port)) return server;
@@ -613,15 +670,29 @@ test('checkBoothToken: 시크릿(BOOTH_TOKEN) 자체가 비어있으면 어떤 �
   process.env.BOOTH_TOKEN = '';
   try {
     const calls = [];
-    const res = { status: (code) => { calls.push(code); return { json: () => {} }; } };
+    const res = {
+      status: (code) => {
+        calls.push(code);
+        return { json: () => {} };
+      }
+    };
     let nextCalled = false;
-    checkBoothToken({ headers: {} }, res, () => { nextCalled = true; });
+    checkBoothToken({ headers: {} }, res, () => {
+      nextCalled = true;
+    });
     expect(calls).toEqual([401]);
     expect(nextCalled).toBe(false);
 
     // 빈 헤더값(빈 문자열)으로 "일치"를 노리는 시도도 막혀야 한다.
-    const res2 = { status: (code) => { calls.push(code); return { json: () => {} }; } };
-    checkBoothToken({ headers: { 'x-booth-token': '' } }, res2, () => { nextCalled = true; });
+    const res2 = {
+      status: (code) => {
+        calls.push(code);
+        return { json: () => {} };
+      }
+    };
+    checkBoothToken({ headers: { 'x-booth-token': '' } }, res2, () => {
+      nextCalled = true;
+    });
     expect(calls).toEqual([401, 401]);
   } finally {
     process.env.BOOTH_TOKEN = original;
@@ -633,15 +704,24 @@ test('checkBoothToken: 시크릿(BOOTH_TOKEN) 자체가 비어있으면 어떤 �
 // 통합테스트가 이 순서 자체를 검증한다. 이건 단위 동작만 확인) ──────────
 test('requirePhoto: req.file이 없으면 400이고, 있으면 next()로 넘어간다', () => {
   let status = null;
-  const res = { status: (c) => { status = c; return { json: () => {} }; } };
+  const res = {
+    status: (c) => {
+      status = c;
+      return { json: () => {} };
+    }
+  };
   let nextCalled = false;
-  requirePhoto({ file: null }, res, () => { nextCalled = true; });
+  requirePhoto({ file: null }, res, () => {
+    nextCalled = true;
+  });
   expect(status).toBe(400);
   expect(nextCalled).toBe(false);
 
   status = null;
   nextCalled = false;
-  requirePhoto({ file: { path: '/tmp/whatever' } }, res, () => { nextCalled = true; });
+  requirePhoto({ file: { path: '/tmp/whatever' } }, res, () => {
+    nextCalled = true;
+  });
   expect(status).toBe(null);
   expect(nextCalled).toBe(true);
 });
@@ -662,7 +742,12 @@ test('dailyBudgetCap: 한도(DAILY_BUDGET_MAX) 안에서는 통과하고, 넘으
     const blocked = await new Promise((resolve) => {
       dailyBudgetCap(
         {},
-        { status: (code) => { expect(code).toBe(429); return { json: () => resolve(true) }; } },
+        {
+          status: (code) => {
+            expect(code).toBe(429);
+            return { json: () => resolve(true) };
+          }
+        },
         () => resolve(false)
       );
     });
@@ -709,7 +794,7 @@ test(`checkPhotoGenerationLimit: 같은 사진으로 ${PHOTO_GENERATION_LIMIT}�
   const last = results[PHOTO_GENERATION_LIMIT];
   expect(last.blocked, `${PHOTO_GENERATION_LIMIT + 1}번째는 막혀야 한다`).toBe(true);
   expect(last.code).toBe(429);
-  expect(last.body.code, "화면이 «다시 촬영»을 고르는 표시").toBe("photo_limit");
+  expect(last.body.code, '화면이 «다시 촬영»을 고르는 표시').toBe('photo_limit');
 });
 
 test('checkPhotoGenerationLimit: 한도 초과로 막힌 요청의 임시파일은 직접 정리된다(고아 파일 방지)', async () => {
@@ -767,7 +852,9 @@ test('rateLimit·ipRateLimit·dailyBudgetCap·checkPhotoGenerationLimit: Firesto
 
     const filePath = makeTempFile(Buffer.from(`failopen-test-${crypto.randomBytes(8).toString('hex')}`));
     const photoNextCalled = await new Promise((resolve) => {
-      checkPhotoGenerationLimit({ file: { path: filePath } }, { status: () => ({ json: () => resolve(false) }) }, () => resolve(true));
+      checkPhotoGenerationLimit({ file: { path: filePath } }, { status: () => ({ json: () => resolve(false) }) }, () =>
+        resolve(true)
+      );
     });
     expect(photoNextCalled, 'Firestore 오류여도 checkPhotoGenerationLimit은 next()를 호출해야 한다').toBe(true);
     fs.unlinkSync(filePath);
@@ -796,7 +883,10 @@ test('POST /generate: 사진 없는 요청은 몇 번을 보내도 레이트리�
       });
       statuses.push(r.status);
     }
-    expect(statuses.every((s) => s === 400), `사진 없는 요청은 전부 400이어야 한다(429가 섞이면 안 됨): ${JSON.stringify(statuses)}`).toBeTruthy();
+    expect(
+      statuses.every((s) => s === 400),
+      `사진 없는 요청은 전부 400이어야 한다(429가 섞이면 안 됨): ${JSON.stringify(statuses)}`
+    ).toBeTruthy();
   } finally {
     server.close();
   }
@@ -824,7 +914,13 @@ test('POST /generate: 같은 IP에서 사진 있는 요청을 IP_RATE_LIMIT_MAX+
       const out = [];
       for (let i = 0; i < IP_RATE_LIMIT_MAX + 1; i++) {
         const { headers, rawBody } = await buildMultipartRequest([
-          ['photo', { blob: new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xdb, ...crypto.randomBytes(8)])], { type: 'image/jpeg' }), filename: `p${i}.jpg` }]
+          [
+            'photo',
+            {
+              blob: new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xdb, ...crypto.randomBytes(8)])], { type: 'image/jpeg' }),
+              filename: `p${i}.jpg`
+            }
+          ]
         ]);
         const r = await fetch(`http://127.0.0.1:${port}/generate`, {
           method: 'POST',
@@ -869,7 +965,13 @@ test('POST /generate: 서로 다른 IP 3개가 각자 자기 한도만큼 채워
       const statuses = [];
       for (let i = 0; i < n; i++) {
         const { headers, rawBody } = await buildMultipartRequest([
-          ['photo', { blob: new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xdb, ...crypto.randomBytes(8)])], { type: 'image/jpeg' }), filename: `${ip}-${i}.jpg` }]
+          [
+            'photo',
+            {
+              blob: new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xdb, ...crypto.randomBytes(8)])], { type: 'image/jpeg' }),
+              filename: `${ip}-${i}.jpg`
+            }
+          ]
         ]);
         const r = await fetch(`http://127.0.0.1:${port}/generate`, {
           method: 'POST',
@@ -892,7 +994,10 @@ test('POST /generate: 서로 다른 IP 3개가 각자 자기 한도만큼 채워
       return { perIp: collected, ipD: await sendFrom('203.0.113.40', 1) };
     });
     for (const [ip, statuses] of perIp) {
-      expect(statuses.every((s) => s !== 429), `${ip}의 ${IP_RATE_LIMIT_MAX}건은 자기 한도 안이라 전부 통과해야 한다`).toBeTruthy();
+      expect(
+        statuses.every((s) => s !== 429),
+        `${ip}의 ${IP_RATE_LIMIT_MAX}건은 자기 한도 안이라 전부 통과해야 한다`
+      ).toBeTruthy();
     }
     expect(ipD[0], '자기 몫이 0인 IP도 전역 한도가 소진됐으면 첫 요청부터 막혀야 한다').toBe(429);
   } finally {
@@ -935,7 +1040,13 @@ test('POST /generate: X-Forwarded-For 앞에 가짜 IP를 끼워넣어도 IP별 
       const out = [];
       for (let i = 0; i < IP_RATE_LIMIT_MAX + 1; i++) {
         const { headers, rawBody } = await buildMultipartRequest([
-          ['photo', { blob: new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xdb, ...crypto.randomBytes(8)])], { type: 'image/jpeg' }), filename: `s${i}.jpg` }]
+          [
+            'photo',
+            {
+              blob: new Blob([Buffer.from([0xff, 0xd8, 0xff, 0xdb, ...crypto.randomBytes(8)])], { type: 'image/jpeg' }),
+              filename: `s${i}.jpg`
+            }
+          ]
         ]);
         const r = await fetch(`http://127.0.0.1:${port}/generate`, {
           method: 'POST',
@@ -974,7 +1085,12 @@ function makeFakeClient(editImpl, listImpl) {
 
 test('editWithRetry: 첫 시도가 성공하면 그대로 반환한다', async () => {
   let calls = 0;
-  _setClientForTesting(makeFakeClient(async () => { calls++; return { data: [{ b64_json: 'AAA' }] }; }));
+  _setClientForTesting(
+    makeFakeClient(async () => {
+      calls++;
+      return { data: [{ b64_json: 'AAA' }] };
+    })
+  );
   try {
     const result = await editWithRetry({});
     expect(calls).toBe(1);
@@ -989,7 +1105,11 @@ test('editWithRetry: 429는 재시도해서 결국 성공하면 그 결과를 �
   _setClientForTesting(
     makeFakeClient(async () => {
       calls++;
-      if (calls < 3) { const e = new Error('rate limited'); e.status = 429; throw e; }
+      if (calls < 3) {
+        const e = new Error('rate limited');
+        e.status = 429;
+        throw e;
+      }
       return { data: [{ b64_json: 'OK' }] };
     })
   );
@@ -1034,7 +1154,9 @@ test('editWithRetry: 잔액 · 지출 한도 429는 다시 시도하지 않고 �
       throw e;
     })
   );
-  _setSleepForTesting(async () => { throw new Error('잔액 오류에서 기다리면 안 된다'); });
+  _setSleepForTesting(async () => {
+    throw new Error('잔액 오류에서 기다리면 안 된다');
+  });
   try {
     await expect(editWithRetry({})).rejects.toThrow(/prepaid credits/);
     expect(calls, '잔액 오류는 한 번만 호출돼야 한다').toBe(1);
@@ -1071,7 +1193,12 @@ test('editWithRetry: 429가 재시도 한도(4회)를 넘기면 결국 그 오�
 // 즉시 포기해야 한다.
 test('editWithRetry: 남은 예산이 없으면 OpenAI를 호출조차 하지 않고 timed out으로 포기한다', async () => {
   let calls = 0;
-  _setClientForTesting(makeFakeClient(async () => { calls++; return { data: [{ b64_json: 'X' }] }; }));
+  _setClientForTesting(
+    makeFakeClient(async () => {
+      calls++;
+      return { data: [{ b64_json: 'X' }] };
+    })
+  );
   try {
     await expect(editWithRetry({}, Date.now() - 1)).rejects.toThrow(/timed out/);
     expect(calls, '예산이 없으면 호출 자체를 하면 안 된다').toBe(0);
@@ -1132,7 +1259,10 @@ test('editAttempts: input_fidelity를 받는 모델(gpt-image-1 · 1.5)은 high�
   for (const model of ['gpt-image-1', 'gpt-image-1.5', 'gpt-image-1.5-2025-12-16']) {
     const base = { model, prompt: 'p', size: '1024x1536', quality: 'medium', n: 1 };
     expect(editAttempts(base, model, 'high')[0].input_fidelity, model).toBe('high');
-    expect(editAttempts(base, model, 'low').some((t) => 'input_fidelity' in t), model).toBe(false);
+    expect(
+      editAttempts(base, model, 'low').some((t) => 'input_fidelity' in t),
+      model
+    ).toBe(false);
   }
 });
 
@@ -1175,7 +1305,12 @@ test('generateArt: 결과 이미지가 비어 있으면 에러를 던진다', as
 
 test('checkOpenAIReachable: 성공하면 true, 이후 캐시 기간 안에는 다시 호출하지 않는다', async () => {
   let calls = 0;
-  _setClientForTesting(makeFakeClient(null, async () => { calls++; return { data: [] }; }));
+  _setClientForTesting(
+    makeFakeClient(null, async () => {
+      calls++;
+      return { data: [] };
+    })
+  );
   _resetOpenAIHealthCacheForTesting();
   try {
     const first = await checkOpenAIReachable();
@@ -1191,7 +1326,12 @@ test('checkOpenAIReachable: 성공하면 true, 이후 캐시 기간 안에는 �
 
 test('checkOpenAIReachable: OpenAI 도달 실패면 false를 반환하고(부스 진행자 경고용) 그 결과도 캐싱한다', async () => {
   let calls = 0;
-  _setClientForTesting(makeFakeClient(null, async () => { calls++; throw new Error('network down'); }));
+  _setClientForTesting(
+    makeFakeClient(null, async () => {
+      calls++;
+      throw new Error('network down');
+    })
+  );
   _resetOpenAIHealthCacheForTesting();
   try {
     const first = await checkOpenAIReachable();
@@ -1214,7 +1354,10 @@ test('checkOpenAIReachable: OpenAI 도달 실패면 false를 반환하고(부스
 function makeFakeFirestoreDb(seedByCollection) {
   const store = new Map();
   for (const [name, docs] of Object.entries(seedByCollection)) {
-    store.set(name, docs.map((d) => ({ id: d.id, updatedAt: d.updatedAt })));
+    store.set(
+      name,
+      docs.map((d) => ({ id: d.id, updatedAt: d.updatedAt }))
+    );
   }
   return {
     collection(name) {
@@ -1258,7 +1401,6 @@ function makeFakeFirestoreDb(seedByCollection) {
   };
 }
 
-
 /* ── 🔴 한도를 실제로 강제하는 함수 자체 (2026-09-10 감사에서 뚫린 구멍) ──
    그동안 한도 테스트는 전부 `_setCounterImplForTesting`으로 **가짜 카운터**를 넣고
    돌았다. 그래서 미들웨어가 `allowed:false`를 받으면 429를 주는 것은 검증됐지만,
@@ -1266,7 +1408,7 @@ function makeFakeFirestoreDb(seedByCollection) {
    감사에서 이 함수를 "항상 통과"로 바꿔봤더니 테스트 61개가 전부 그대로 통과했다.
    행사 당일 과금과 셧다운을 막는 마지막 방어선이 무검증 상태였던 것이다. */
 function makeCounterDb(initial = {}) {
-  const docs = new Map(Object.entries(initial));   // 'coll/doc' -> { count }
+  const docs = new Map(Object.entries(initial)); // 'coll/doc' -> { count }
   const db = {
     collection: (coll) => ({ doc: (id) => ({ _key: `${coll}/${id}` }) }),
     async runTransaction(fn) {
@@ -1275,7 +1417,9 @@ function makeCounterDb(initial = {}) {
           const d = docs.get(ref._key);
           return { exists: d !== undefined, data: () => d };
         },
-        set(ref, value) { docs.set(ref._key, { count: value.count }); }
+        set(ref, value) {
+          docs.set(ref._key, { count: value.count });
+        }
       });
     },
     _count: (coll, id) => (docs.get(`${coll}/${id}`) || {}).count
@@ -1290,8 +1434,10 @@ test('한도 강제: limit까지는 통과하고 limit+1번째가 막힌다(경�
   for (let i = 0; i < LIMIT + 2; i++) {
     results.push(await _firestoreIncrementAndCheck('rateLimitBuckets', 'b1', LIMIT, db));
   }
-  expect(results.slice(0, LIMIT).map((r) => r.allowed), `앞 ${LIMIT}번은 전부 통과해야 한다`)
-    .toEqual([true, true, true]);
+  expect(
+    results.slice(0, LIMIT).map((r) => r.allowed),
+    `앞 ${LIMIT}번은 전부 통과해야 한다`
+  ).toEqual([true, true, true]);
   expect(results[LIMIT].allowed, `${LIMIT + 1}번째는 막혀야 한다`).toBe(false);
   expect(results[LIMIT + 1].allowed, `그 다음도 계속 막혀야 한다`).toBe(false);
   expect(results[LIMIT - 1].count, '마지막 통과 시점의 count는 limit과 같아야 한다').toBe(LIMIT);
@@ -1321,7 +1467,9 @@ test('한도 강제: 이미 카운트가 쌓여 있는 문서도 그 값에서 �
 
 test('COUNTER_TTL_MS는 정확히 30일이고, COUNTER_COLLECTIONS는 실제로 쓰이는 4개 컬렉션과 일치한다', () => {
   expect(COUNTER_TTL_MS).toBe(30 * 24 * 60 * 60 * 1000);
-  expect([...COUNTER_COLLECTIONS].sort()).toEqual(['dailyBudgetBuckets', 'ipRateLimitBuckets', 'photoGenCounts', 'rateLimitBuckets'].sort());
+  expect([...COUNTER_COLLECTIONS].sort()).toEqual(
+    ['dailyBudgetBuckets', 'ipRateLimitBuckets', 'photoGenCounts', 'rateLimitBuckets'].sort()
+  );
 });
 
 test('cleanupOldCounters: 30일 지난 문서만 지우고, 30일 안쪽 문서는 그대로 남긴다', async () => {
@@ -1329,7 +1477,10 @@ test('cleanupOldCounters: 30일 지난 문서만 지우고, 30일 안쪽 문서�
   const old = new Date(now - 31 * 24 * 60 * 60 * 1000);
   const recent = new Date(now - 1 * 24 * 60 * 60 * 1000);
   const fakeDb = makeFakeFirestoreDb({
-    rateLimitBuckets: [{ id: 'old1', updatedAt: old }, { id: 'recent1', updatedAt: recent }],
+    rateLimitBuckets: [
+      { id: 'old1', updatedAt: old },
+      { id: 'recent1', updatedAt: recent }
+    ],
     ipRateLimitBuckets: [{ id: 'old2', updatedAt: old }],
     photoGenCounts: [{ id: 'recentHash', updatedAt: recent }],
     dailyBudgetBuckets: [{ id: 'old3', updatedAt: old }]
@@ -1391,7 +1542,9 @@ test('ALLOWED_ORIGINS: poster.edutogether.kr(커스텀 도메인)을 허용한�
 });
 
 test('ALLOWED_ORIGINS: 서브도메인은 부모 도메인 규칙으로 통과하지 않는다(앵커 유지 확인)', () => {
-  const parentOnly = ALLOWED_ORIGINS.filter((re) => String(re).includes('edutogether') && !String(re).includes('poster'));
+  const parentOnly = ALLOWED_ORIGINS.filter(
+    (re) => String(re).includes('edutogether') && !String(re).includes('poster')
+  );
   expect(parentOnly.length).toBeGreaterThan(0);
   expect(
     parentOnly.some((re) => re.test('https://voice.edutogether.kr')),
@@ -1485,9 +1638,15 @@ test('/generate 미들웨어 순서: checkPhotoGenerationLimit이 dailyBudgetCap
   const photoIdx = names.indexOf('checkPhotoGenerationLimit');
   const budgetIdx = names.indexOf('dailyBudgetCap');
   expect(photoIdx >= 0 && budgetIdx >= 0, `두 미들웨어가 다 있어야 한다: ${names.join(',')}`).toBeTruthy();
-  expect(photoIdx < budgetIdx, '생성으로 이어지지 않는 요청이 하루 예산을 소모하면 안 되므로 사진별 한도가 먼저여야 한다').toBeTruthy();
+  expect(
+    photoIdx < budgetIdx,
+    '생성으로 이어지지 않는 요청이 하루 예산을 소모하면 안 되므로 사진별 한도가 먼저여야 한다'
+  ).toBeTruthy();
   // 6차 감사에서 잡은 순서(사진 확인이 레이트리밋보다 먼저)도 같이 지킨다.
-  expect(names.indexOf('requirePhoto') < names.indexOf('rateLimit'), 'requirePhoto가 rateLimit보다 먼저여야 한다').toBeTruthy();
+  expect(
+    names.indexOf('requirePhoto') < names.indexOf('rateLimit'),
+    'requirePhoto가 rateLimit보다 먼저여야 한다'
+  ).toBeTruthy();
 });
 
 // ── 요청 처리 안정성 (2026-10-05) ───────────────────────────────────────
@@ -1508,7 +1667,10 @@ test('parseMultipart: 허용 크기를 넘는 본문은 파싱하지 않고 413�
   expect(countUploads()).toBe(before);
 });
 
-const jpegPart = (name = 'photo', filename = 'p.jpg') => [name, { blob: new Blob([Buffer.from([0xff, 0xd8, 0xff, ...crypto.randomBytes(8)])], { type: 'image/jpeg' }), filename }];
+const jpegPart = (name = 'photo', filename = 'p.jpg') => [
+  name,
+  { blob: new Blob([Buffer.from([0xff, 0xd8, 0xff, ...crypto.randomBytes(8)])], { type: 'image/jpeg' }), filename }
+];
 
 test('parseMultipart: 글 필드가 한도(10개)를 넘으면 요청 형식 오류다', async () => {
   const parts = [];
@@ -1612,7 +1774,10 @@ test('cleanupOldCounters: IP 버킷은 하루, 나머지는 30일이 지나면 �
   expect(COUNTER_TTL_OVERRIDES_MS.ipRateLimitBuckets).toBe(24 * 60 * 60 * 1000);
   const fakeDb = makeFakeFirestoreDb({
     rateLimitBuckets: [{ id: 'r2d', updatedAt: twoDays }],
-    ipRateLimitBuckets: [{ id: 'ip2d', updatedAt: twoDays }, { id: 'ip3h', updatedAt: hours }],
+    ipRateLimitBuckets: [
+      { id: 'ip2d', updatedAt: twoDays },
+      { id: 'ip3h', updatedAt: hours }
+    ],
     photoGenCounts: [{ id: 'h2d', updatedAt: twoDays }],
     dailyBudgetBuckets: []
   });
@@ -1688,25 +1853,42 @@ test('generateHandler: 시간 예산은 요청이 들어온 순간부터 잰다(
 test.each([
   ['오류', () => Promise.reject(new Error('Firestore 오류'))],
   ['멈춤', () => new Promise(() => {})]
-])('generateHandler: 사진 카운터 되돌리기가 %s이어도 원래 실패로 응답하고 임시 사진을 지운다', async (_label, release) => {
-  const calls = [];
-  _setReleaseImplForTesting((collectionName, docId) => { calls.push(`${collectionName}/${docId}`); return release(); });
-  _setCounterTimeoutForTesting(50);
-  _setClientForTesting(makeFakeClient(async () => { const e = new Error('Request timed out'); e.status = 400; throw e; }));
-  const filePath = makeTempFile(Buffer.from([0xff, 0xd8, 0xff, ...crypto.randomBytes(8)]));
-  try {
-    const r = await runHandler({ file: { path: filePath, mimetype: 'image/jpeg' }, body: {}, startedAt: Date.now(), photoCounted: 'h-release' });
-    expect(calls, '되돌리기를 실제로 시도했다').toEqual(['photoGenCounts/h-release']);
-    expect(r.code).toBe(504);
-    expect(r.body.code).toBe('timeout');
-    expect(r.fileExistedAtResponse, '응답 순간에 사진이 이미 지워져 있어야 한다').toBe(false);
-  } finally {
-    _setReleaseImplForTesting(null);
-    _setCounterTimeoutForTesting(null);
-    _setClientForTesting(null);
-    if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+])(
+  'generateHandler: 사진 카운터 되돌리기가 %s이어도 원래 실패로 응답하고 임시 사진을 지운다',
+  async (_label, release) => {
+    const calls = [];
+    _setReleaseImplForTesting((collectionName, docId) => {
+      calls.push(`${collectionName}/${docId}`);
+      return release();
+    });
+    _setCounterTimeoutForTesting(50);
+    _setClientForTesting(
+      makeFakeClient(async () => {
+        const e = new Error('Request timed out');
+        e.status = 400;
+        throw e;
+      })
+    );
+    const filePath = makeTempFile(Buffer.from([0xff, 0xd8, 0xff, ...crypto.randomBytes(8)]));
+    try {
+      const r = await runHandler({
+        file: { path: filePath, mimetype: 'image/jpeg' },
+        body: {},
+        startedAt: Date.now(),
+        photoCounted: 'h-release'
+      });
+      expect(calls, '되돌리기를 실제로 시도했다').toEqual(['photoGenCounts/h-release']);
+      expect(r.code).toBe(504);
+      expect(r.body.code).toBe('timeout');
+      expect(r.fileExistedAtResponse, '응답 순간에 사진이 이미 지워져 있어야 한다').toBe(false);
+    } finally {
+      _setReleaseImplForTesting(null);
+      _setCounterTimeoutForTesting(null);
+      _setClientForTesting(null);
+      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    }
   }
-});
+);
 
 test('POST /generate: 요청 시작 표시가 맨 앞이고, 부스 코드·시간창은 부스 토큰 뒤·사진 파싱 앞이다', () => {
   const router = app.router || app._router;
@@ -1856,23 +2038,41 @@ test('사진 카운터 되돌리기: 하나씩 내리고 0 아래로는 내리�
 test('POST /generate: 같은 사진이 실패하면 카운터가 되돌아가 한도보다 많이 다시 해 볼 수 있고, 성공은 한도대로 센다', async () => {
   const photo = Buffer.from([0xff, 0xd8, 0xff, 0xdb, ...crypto.randomBytes(8)]);
   const send = async (port) => {
-    const { headers, rawBody } = await buildMultipartRequest([['photo', { blob: new Blob([photo], { type: 'image/jpeg' }), filename: 'p.jpg' }]]);
-    const r = await fetch(`http://127.0.0.1:${port}/generate`, { method: 'POST', headers: { ...headers, 'x-booth-token': 'test-booth-token' }, body: rawBody });
+    const { headers, rawBody } = await buildMultipartRequest([
+      ['photo', { blob: new Blob([photo], { type: 'image/jpeg' }), filename: 'p.jpg' }]
+    ]);
+    const r = await fetch(`http://127.0.0.1:${port}/generate`, {
+      method: 'POST',
+      headers: { ...headers, 'x-booth-token': 'test-booth-token' },
+      body: rawBody
+    });
     return { status: r.status, body: await r.json() };
   };
   const server = await startTestServer();
   const port = server.address().port;
   try {
     await runInSingleRateLimitBucket(async () => {
-      _setClientForTesting(makeFakeClient(async () => { const e = new Error('Request timed out'); e.status = 400; throw e; }));
+      _setClientForTesting(
+        makeFakeClient(async () => {
+          const e = new Error('Request timed out');
+          e.status = 400;
+          throw e;
+        })
+      );
       const failed = [];
       for (let i = 0; i < PHOTO_GENERATION_LIMIT + 2; i++) failed.push(await send(port));
-      expect(failed.map((r) => r.status), '실패는 사진 한도에 걸리지 않는다').toEqual(failed.map(() => 504));
+      expect(
+        failed.map((r) => r.status),
+        '실패는 사진 한도에 걸리지 않는다'
+      ).toEqual(failed.map(() => 504));
       expect(failed[0].body.code).toBe('timeout');
       _setClientForTesting(makeFakeClient(async () => ({ data: [{ b64_json: 'AAA' }] })));
       const ok = [];
       for (let i = 0; i < PHOTO_GENERATION_LIMIT + 1; i++) ok.push(await send(port));
-      expect(ok.map((r) => r.status), '성공은 한도대로 세고 그 다음은 막는다').toEqual([...Array(PHOTO_GENERATION_LIMIT).fill(200), 429]);
+      expect(
+        ok.map((r) => r.status),
+        '성공은 한도대로 세고 그 다음은 막는다'
+      ).toEqual([...Array(PHOTO_GENERATION_LIMIT).fill(200), 429]);
       expect(ok[PHOTO_GENERATION_LIMIT].body.code).toBe('photo_limit');
     });
   } finally {
@@ -1905,7 +2105,10 @@ test('실패 code: 한도 · 토큰 · 시간창 · 사진 없음 · 업로드 �
   try {
     _setCounterImplForTesting(async () => ({ allowed: false, count: 999 }));
     expect(await runMiddleware(rateLimit)).toEqual({ status: 429, code: 'busy_global' });
-    expect(await runMiddleware(ipRateLimit, { headers: { 'x-forwarded-for': '203.0.113.7' } })).toEqual({ status: 429, code: 'busy_network' });
+    expect(await runMiddleware(ipRateLimit, { headers: { 'x-forwarded-for': '203.0.113.7' } })).toEqual({
+      status: 429,
+      code: 'busy_network'
+    });
     expect(await runMiddleware(dailyBudgetCap)).toEqual({ status: 429, code: 'budget' });
 
     // 카운터를 못 쓸 때 대체 한도를 넘긴 경우도 같은 code다
@@ -1916,7 +2119,10 @@ test('실패 code: 한도 · 토큰 · 시간창 · 사진 없음 · 업로드 �
     for (let i = 0; i < FALLBACK_LIMIT_PER_INSTANCE; i++) expect(await runMiddleware(rateLimit)).toBe('next');
     expect(await runMiddleware(rateLimit)).toEqual({ status: 429, code: 'busy_global' });
 
-    expect(await runMiddleware(checkBoothToken, { headers: { 'x-booth-token': 'wrong-token' } })).toEqual({ status: 401, code: 'token' });
+    expect(await runMiddleware(checkBoothToken, { headers: { 'x-booth-token': 'wrong-token' } })).toEqual({
+      status: 401,
+      code: 'token'
+    });
     const past = makeGenerateWindowGate(parseGenerateWindows('2020-01-01T09:00~2020-01-01T18:00'));
     expect(await runMiddleware(past)).toEqual({ status: 403, code: 'closed' });
     expect(await runMiddleware(requirePhoto)).toEqual({ status: 400, code: 'no_photo' });
@@ -1924,8 +2130,14 @@ test('실패 code: 한도 · 토큰 · 시간창 · 사진 없음 · 업로드 �
     const router = app.router || app._router;
     const errorHandler = router.stack.find((l) => l.handle.length === 4).handle;
     const viaErrorHandler = (err) => runMiddleware((req, res, next) => errorHandler(err, req, res, next));
-    expect(await viaErrorHandler(Object.assign(new Error('File too large'), { code: 'LIMIT_FILE_SIZE' }))).toEqual({ status: 413, code: 'too_large' });
-    expect(await viaErrorHandler(new Error('요청 형식이 올바르지 않습니다.'))).toEqual({ status: 400, code: 'bad_request' });
+    expect(await viaErrorHandler(Object.assign(new Error('File too large'), { code: 'LIMIT_FILE_SIZE' }))).toEqual({
+      status: 413,
+      code: 'too_large'
+    });
+    expect(await viaErrorHandler(new Error('요청 형식이 올바르지 않습니다.'))).toEqual({
+      status: 400,
+      code: 'bad_request'
+    });
   } finally {
     _resetFallbackForTesting();
     useSharedCounterImpl();
@@ -1947,14 +2159,21 @@ test('장르: 기본 속성 이름(constructor · __proto__ · toString · hasOw
 test('generateHandler: 장르가 기본 속성 이름이어도 animation으로 만들고, 응답 전에 임시 사진을 지운다', async () => {
   for (const genre of ['constructor', '__proto__', 'toString']) {
     const prompts = [];
-    _setClientForTesting(makeFakeClient(async (params) => { prompts.push(params.prompt); return { data: [{ b64_json: 'AAA' }] }; }));
+    _setClientForTesting(
+      makeFakeClient(async (params) => {
+        prompts.push(params.prompt);
+        return { data: [{ b64_json: 'AAA' }] };
+      })
+    );
     const filePath = makeTempFile(Buffer.from([0xff, 0xd8, 0xff, ...crypto.randomBytes(8)]));
     try {
       const body = { genre, mode: 'group', movieTitle: '제목', tagline: '문구' };
       const r = await runHandler({ file: { path: filePath, mimetype: 'image/jpeg' }, body, startedAt: Date.now() });
       expect(r.code, genre).toBe(200);
       expect(r.fileExistedAtResponse, `${genre}: 응답 순간에 사진이 이미 지워져 있어야 한다`).toBe(false);
-      expect(prompts, genre).toEqual([buildPrompt({ genre: 'animation', mode: 'group', title: '제목', tagline: '문구' })]);
+      expect(prompts, genre).toEqual([
+        buildPrompt({ genre: 'animation', mode: 'group', title: '제목', tagline: '문구' })
+      ]);
     } finally {
       _setClientForTesting(null);
       if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
@@ -1964,7 +2183,9 @@ test('generateHandler: 장르가 기본 속성 이름이어도 animation으로 �
 
 test('속도 한도 429: 문구에 결제 안내 링크가 붙어 와도 잔액 소진이 아니다 — 다시 시도하고 «몰림»으로 안내한다', async () => {
   const rateLimited = () => {
-    const e = new Error('429 Rate limit reached for gpt-image-2 on images per minute. You can increase your rate limit by adding a payment method to your account at https://platform.openai.com/account/billing.');
+    const e = new Error(
+      '429 Rate limit reached for gpt-image-2 on images per minute. You can increase your rate limit by adding a payment method to your account at https://platform.openai.com/account/billing.'
+    );
     e.status = 429;
     e.code = 'rate_limit_exceeded';
     e.type = 'requests';
@@ -1972,7 +2193,12 @@ test('속도 한도 429: 문구에 결제 안내 링크가 붙어 와도 잔액 
   };
   expect(mapGenerateError(rateLimited()).code).toBe('openai_busy');
   let calls = 0;
-  _setClientForTesting(makeFakeClient(async () => { calls++; throw rateLimited(); }));
+  _setClientForTesting(
+    makeFakeClient(async () => {
+      calls++;
+      throw rateLimited();
+    })
+  );
   _setSleepForTesting(async () => {});
   try {
     await expect(editWithRetry({})).rejects.toThrow(/Rate limit reached/);
@@ -2030,7 +2256,9 @@ test('/health: gpt-image-2에는 보내지 않는 얼굴보존 값을 «high»�
 
 test('판 이름: 기본 속성 이름(constructor · toString · __proto__)도 «알 수 없는 판»으로 막는다 — 조용히 v1로 떨어지지 않게', () => {
   for (const variant of ['constructor', 'toString', '__proto__']) {
-    expect(() => buildPrompt({ genre: 'sf', mode: 'solo', title: '제목', tagline: '문구', variant }), variant).toThrow(/알 수 없는 지시문 판/);
+    expect(() => buildPrompt({ genre: 'sf', mode: 'solo', title: '제목', tagline: '문구', variant }), variant).toThrow(
+      /알 수 없는 지시문 판/
+    );
     expect(() => promptVersionFor('sf', 'solo', variant), variant).toThrow(/알 수 없는 지시문 판/);
   }
 });
@@ -2040,9 +2268,16 @@ test('판 이름: 기본 속성 이름(constructor · toString · __proto__)도 
 test('안전 차단: 코드만 moderation_blocked이고 문구에 safety가 없어도 safety로 가르고, 같은 사진 · 지시문을 다시 보내지 않는다', async () => {
   const blocked = () => Object.assign(new Error('400 Image rejected.'), { status: 400, code: 'moderation_blocked' });
   expect(mapGenerateError(blocked()).code).toBe('safety');
-  expect(mapGenerateError({ status: 400, error: { code: 'moderation_blocked' }, message: '400 Bad request.' }).code).toBe('safety');
+  expect(
+    mapGenerateError({ status: 400, error: { code: 'moderation_blocked' }, message: '400 Bad request.' }).code
+  ).toBe('safety');
   let calls = 0;
-  _setClientForTesting(makeFakeClient(async () => { calls++; throw blocked(); }));
+  _setClientForTesting(
+    makeFakeClient(async () => {
+      calls++;
+      throw blocked();
+    })
+  );
   const filePath = makeTempFile(Buffer.from('fake-photo-bytes'));
   try {
     const err = await generateArt(filePath, 'image/png', 'a test prompt').catch((e) => e);
@@ -2059,12 +2294,24 @@ test('서버 기록: 완료 · 실패 줄에 칸(장르/혼자·단체)과 판�
   const log = vi.spyOn(console, 'log').mockImplementation((...a) => lines.push(a.join(' ')));
   const err = vi.spyOn(console, 'error').mockImplementation((...a) => lines.push(a.join(' ')));
   try {
-    for (const [genre, mode, ok] of [['hero', 'group', true], ['constructor', 'solo', false]]) {
-      _setClientForTesting(makeFakeClient(async () => { if (ok) return { data: [{ b64_json: 'AAA' }] }; throw Object.assign(new Error('boom'), { status: 500 }); }));
+    for (const [genre, mode, ok] of [
+      ['hero', 'group', true],
+      ['constructor', 'solo', false]
+    ]) {
+      _setClientForTesting(
+        makeFakeClient(async () => {
+          if (ok) return { data: [{ b64_json: 'AAA' }] };
+          throw Object.assign(new Error('boom'), { status: 500 });
+        })
+      );
       _setSleepForTesting(async () => {});
       const filePath = makeTempFile(Buffer.from([0xff, 0xd8, 0xff, ...crypto.randomBytes(8)]));
       try {
-        await runHandler({ file: { path: filePath, mimetype: 'image/jpeg' }, body: { genre, mode, movieTitle: '제목', tagline: '문구' }, startedAt: Date.now() });
+        await runHandler({
+          file: { path: filePath, mimetype: 'image/jpeg' },
+          body: { genre, mode, movieTitle: '제목', tagline: '문구' },
+          startedAt: Date.now()
+        });
       } finally {
         _setClientForTesting(null);
         _setSleepForTesting(null);
@@ -2076,8 +2323,13 @@ test('서버 기록: 완료 · 실패 줄에 칸(장르/혼자·단체)과 판�
     err.mockRestore();
   }
   expect(lines.some((l) => l.includes('[generate] 완료') && l.includes('칸=hero/group · 판=v2-20261025'))).toBe(true);
-  expect(lines.some((l) => l.startsWith('[generate]') && l.includes('칸=animation/solo · 판=v1plus2-20261025'))).toBe(true);
-  expect(lines.some((l) => l.includes('constructor')), '받은 장르 글자를 기록에 그대로 넣지 않는다').toBe(false);
+  expect(lines.some((l) => l.startsWith('[generate]') && l.includes('칸=animation/solo · 판=v1plus2-20261025'))).toBe(
+    true
+  );
+  expect(
+    lines.some((l) => l.includes('constructor')),
+    '받은 장르 글자를 기록에 그대로 넣지 않는다'
+  ).toBe(false);
 });
 
 test('화면 장르 8개(src/constants.ts GENRES · 1단계 장르 칸) = 서버 선택표 장르 8개', () => {
@@ -2104,7 +2356,7 @@ process.env.KAKAO_REST_API_KEY = 'test-kakao-rest-key';
 process.env.KAKAO_CLIENT_SECRET = 'test-kakao-client-secret';
 
 function makeFeedbackDb({ failAdd = false } = {}) {
-  const cols = new Map();   // name -> Map(id -> data)
+  const cols = new Map(); // name -> Map(id -> data)
   const col = (name) => {
     if (!cols.has(name)) cols.set(name, new Map());
     return cols.get(name);
@@ -2151,7 +2403,15 @@ function makeFeedbackDb({ failAdd = false } = {}) {
       };
     },
     async runTransaction(fn) {
-      return fn({ get: (ref) => ref.get(), delete: (ref) => { col(ref._name).delete(ref.id); }, set: (ref, d) => { col(ref._name).set(ref.id, d); } });
+      return fn({
+        get: (ref) => ref.get(),
+        delete: (ref) => {
+          col(ref._name).delete(ref.id);
+        },
+        set: (ref, d) => {
+          col(ref._name).set(ref.id, d);
+        }
+      });
     },
     batch() {
       const refs = [];
@@ -2172,7 +2432,8 @@ function makeKakao(routes) {
     const key = Object.keys(routes).find((k) => url.startsWith(k));
     const queue = routes[key];
     if (!queue) throw new Error(`가짜 카카오에 없는 주소: ${url}`);
-    const answer = typeof queue === 'function' ? queue(body, opts) : Array.isArray(queue) ? queue.shift() ?? queue.last : queue;
+    const answer =
+      typeof queue === 'function' ? queue(body, opts) : Array.isArray(queue) ? (queue.shift() ?? queue.last) : queue;
     return { ok: answer.status < 400, status: answer.status, json: async () => answer.json ?? {} };
   };
   fake.calls = calls;
@@ -2269,65 +2530,78 @@ test('POST /feedback: 부스 토큰이 없으면 401이고 아무것도 저장�
   expect(db._docs('feedback')).toEqual([]);
 });
 
-test('POST /feedback: 받은 여섯 칸 + 받은 시각만 저장하고, 연결된 카카오로 «나에게 보내기»를 한 번 보낸다', () => beforeClose(async () => {
-  const db = makeFeedbackDb();
-  const now = Date.now();
-  db._put('kakaoAuth', 'owner', connectedOwner(now));
-  const kakao = makeKakao({ [MEMO_URL]: { status: 200, json: { result_code: 0 } } });
-  await withFeedbackServer({ db, kakao }, async (base) => {
-    const res = await postFeedback(base, goodFeedback());
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true });
-  });
-  const saved = db._docs('feedback');
-  expect(saved).toHaveLength(1);
-  const [, doc] = saved[0];
-  expect(Object.keys(doc).sort()).toEqual(['createdAt', 'device', 'name', 'screen', 'step', 'text', 'version']);
-  expect(doc.createdAt).toBeInstanceOf(Date);
-  expect(kakao.calls).toHaveLength(1);
-  const call = kakao.calls[0];
-  expect(call.headers.authorization).toBe('Bearer acc-old');
-  const template = JSON.parse(call.body.template_object);
-  expect(template.object_type).toBe('text');
-  expect(template.text).toContain('3번 부스 김진행');
-  expect(template.text).toContain('노트북 4번 자리예요.');
-  expect(template.text).toContain('판 index-AbC12_x.js · 2560x1440@1 · pc · 1단계');
-  expect(template.link).toEqual({ web_url: 'https://poster.edutogether.kr', mobile_web_url: 'https://poster.edutogether.kr' });
-}));
-
-test('POST /feedback: 카카오 글은 200자를 넘으면 줄여 보내고, 저장은 원문 그대로다', () => beforeClose(async () => {
-  const db = makeFeedbackDb();
-  db._put('kakaoAuth', 'owner', connectedOwner(Date.now()));
-  const kakao = makeKakao({ [MEMO_URL]: { status: 200 } });
-  const long = '가'.repeat(500);
-  await withFeedbackServer({ db, kakao }, async (base) => {
-    expect((await postFeedback(base, { ...goodFeedback(), text: long })).status).toBe(200);
-  });
-  const text = JSON.parse(kakao.calls[0].body.template_object).text;
-  expect([...text]).toHaveLength(200);
-  expect(text.endsWith('…')).toBe(true);
-  expect(db._docs('feedback')[0][1].text).toBe(long);
-}));
-
-test('POST /feedback: 카카오가 실패하거나 아직 연결 전이어도 저장은 남고 화면에는 200이다', () => beforeClose(async () => {
-  for (const connected of [true, false]) {
+test('POST /feedback: 받은 여섯 칸 + 받은 시각만 저장하고, 연결된 카카오로 «나에게 보내기»를 한 번 보낸다', () =>
+  beforeClose(async () => {
     const db = makeFeedbackDb();
-    if (connected) db._put('kakaoAuth', 'owner', connectedOwner(Date.now()));
-    const kakao = makeKakao({ [MEMO_URL]: { status: 500, json: { code: -1 } } });
+    const now = Date.now();
+    db._put('kakaoAuth', 'owner', connectedOwner(now));
+    const kakao = makeKakao({ [MEMO_URL]: { status: 200, json: { result_code: 0 } } });
     await withFeedbackServer({ db, kakao }, async (base) => {
-      expect((await postFeedback(base, goodFeedback())).status).toBe(200);
+      const res = await postFeedback(base, goodFeedback());
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ ok: true });
     });
-    expect(db._docs('feedback'), `연결 ${connected}`).toHaveLength(1);
-    expect(kakao.calls, `연결 ${connected}`).toHaveLength(connected ? 1 : 0);
-  }
-}));
+    const saved = db._docs('feedback');
+    expect(saved).toHaveLength(1);
+    const [, doc] = saved[0];
+    expect(Object.keys(doc).sort()).toEqual(['createdAt', 'device', 'name', 'screen', 'step', 'text', 'version']);
+    expect(doc.createdAt).toBeInstanceOf(Date);
+    expect(kakao.calls).toHaveLength(1);
+    const call = kakao.calls[0];
+    expect(call.headers.authorization).toBe('Bearer acc-old');
+    const template = JSON.parse(call.body.template_object);
+    expect(template.object_type).toBe('text');
+    expect(template.text).toContain('3번 부스 김진행');
+    expect(template.text).toContain('노트북 4번 자리예요.');
+    expect(template.text).toContain('판 index-AbC12_x.js · 2560x1440@1 · pc · 1단계');
+    expect(template.link).toEqual({
+      web_url: 'https://poster.edutogether.kr',
+      mobile_web_url: 'https://poster.edutogether.kr'
+    });
+  }));
+
+test('POST /feedback: 카카오 글은 200자를 넘으면 줄여 보내고, 저장은 원문 그대로다', () =>
+  beforeClose(async () => {
+    const db = makeFeedbackDb();
+    db._put('kakaoAuth', 'owner', connectedOwner(Date.now()));
+    const kakao = makeKakao({ [MEMO_URL]: { status: 200 } });
+    const long = '가'.repeat(500);
+    await withFeedbackServer({ db, kakao }, async (base) => {
+      expect((await postFeedback(base, { ...goodFeedback(), text: long })).status).toBe(200);
+    });
+    const text = JSON.parse(kakao.calls[0].body.template_object).text;
+    expect([...text]).toHaveLength(200);
+    expect(text.endsWith('…')).toBe(true);
+    expect(db._docs('feedback')[0][1].text).toBe(long);
+  }));
+
+test('POST /feedback: 카카오가 실패하거나 아직 연결 전이어도 저장은 남고 화면에는 200이다', () =>
+  beforeClose(async () => {
+    for (const connected of [true, false]) {
+      const db = makeFeedbackDb();
+      if (connected) db._put('kakaoAuth', 'owner', connectedOwner(Date.now()));
+      const kakao = makeKakao({ [MEMO_URL]: { status: 500, json: { code: -1 } } });
+      await withFeedbackServer({ db, kakao }, async (base) => {
+        expect((await postFeedback(base, goodFeedback())).status).toBe(200);
+      });
+      expect(db._docs('feedback'), `연결 ${connected}`).toHaveLength(1);
+      expect(kakao.calls, `연결 ${connected}`).toHaveLength(connected ? 1 : 0);
+    }
+  }));
 
 test('매일 04시 작업: 세 일은 서로 막지 않는다 — 앞의 일이 실패해도 뒤의 일이 돌고, 다 실패해도 던지지 않는다', async () => {
   const err = vi.spyOn(console, 'error').mockImplementation(() => {});
   const log = vi.spyOn(console, 'log').mockImplementation(() => {});
   try {
-    const fail = (what) => vi.fn(async () => { throw new Error(`${what} 시뮬레이션 실패`); });
-    const first = { counters: fail('카운터'), feedback: vi.fn(async () => 2), kakao: vi.fn(async () => ({ userId: '777' })) };
+    const fail = (what) =>
+      vi.fn(async () => {
+        throw new Error(`${what} 시뮬레이션 실패`);
+      });
+    const first = {
+      counters: fail('카운터'),
+      feedback: vi.fn(async () => 2),
+      kakao: vi.fn(async () => ({ userId: '777' }))
+    };
     await dailyMaintenance(first);
     expect([first.counters, first.feedback, first.kakao].map((f) => f.mock.calls.length)).toEqual([1, 1, 1]);
     expect(log.mock.calls.flat()).toContain('[kakao] 토큰 갱신 완료');
@@ -2341,8 +2615,11 @@ test('매일 04시 작업: 세 일은 서로 막지 않는다 — 앞의 일이 
     await expect(dailyMaintenance(all)).resolves.toBeUndefined();
     const errors = err.mock.calls.map(([where]) => where);
     expect(errors).toEqual([
-      '[cleanupOldCounters] 실패:', '[cleanupOldFeedback] 실패:',
-      '[cleanupOldCounters] 실패:', '[cleanupOldFeedback] 실패:', '[kakao] 토큰 갱신 실패:'
+      '[cleanupOldCounters] 실패:',
+      '[cleanupOldFeedback] 실패:',
+      '[cleanupOldCounters] 실패:',
+      '[cleanupOldFeedback] 실패:',
+      '[kakao] 토큰 갱신 실패:'
     ]);
   } finally {
     err.mockRestore();
@@ -2356,7 +2633,7 @@ function makeHangingKakao() {
   const fake = (url, opts = {}) => {
     calls.push({ url, aborted: () => opts.signal?.aborted === true });
     return new Promise((_, reject) => {
-      if (!opts.signal) return;   // 신호 없이 부르면 끝나지 않는다 — 시험이 시간 초과로 잡는다
+      if (!opts.signal) return; // 신호 없이 부르면 끝나지 않는다 — 시험이 시간 초과로 잡는다
       opts.signal.addEventListener('abort', () => reject(opts.signal.reason));
     });
   };
@@ -2364,44 +2641,50 @@ function makeHangingKakao() {
   return fake;
 }
 
-test('POST /feedback: 카카오가 멈춰도 서버는 응답 예산 안에 200을 주고 저장은 한 번이다', () => beforeClose(async () => {
-  for (const expired of [false, true]) {   // 토큰이 살아 있으면 보내기에서, 만료면 갱신에서 멈춘다
+test('POST /feedback: 카카오가 멈춰도 서버는 응답 예산 안에 200을 주고 저장은 한 번이다', () =>
+  beforeClose(async () => {
+    for (const expired of [false, true]) {
+      // 토큰이 살아 있으면 보내기에서, 만료면 갱신에서 멈춘다
+      const db = makeFeedbackDb();
+      const now = Date.now();
+      db._put('kakaoAuth', 'owner', connectedOwner(now, expired ? { accessExpiresAt: now - 1 } : {}));
+      const kakao = makeHangingKakao();
+      _setFeedbackBudgetForTesting(300);
+      try {
+        await withFeedbackServer({ db, kakao, counter: makeInMemoryCounterImpl() }, async (base) => {
+          const started = Date.now();
+          const res = await postFeedback(base, goodFeedback());
+          expect(res.status, `만료 ${expired}`).toBe(200);
+          expect(Date.now() - started, `만료 ${expired}`).toBeLessThan(3_000); // 예산 0.3초 — 카카오 상한 8초를 기다리지 않는다
+        });
+      } finally {
+        _setFeedbackBudgetForTesting(null);
+      }
+      expect(db._docs('feedback'), `만료 ${expired}`).toHaveLength(1);
+      expect(
+        kakao.calls.map((c) => c.url),
+        `만료 ${expired}`
+      ).toEqual([expired ? TOKEN_URL : MEMO_URL]);
+      expect(kakao.calls[0].aborted(), `만료 ${expired}`).toBe(true);
+    }
+  }));
+
+test('POST /feedback: 응답 예산이 이미 다 됐으면 카카오를 부르지 않고 저장만 한다', () =>
+  beforeClose(async () => {
     const db = makeFeedbackDb();
-    const now = Date.now();
-    db._put('kakaoAuth', 'owner', connectedOwner(now, expired ? { accessExpiresAt: now - 1 } : {}));
-    const kakao = makeHangingKakao();
-    _setFeedbackBudgetForTesting(300);
+    db._put('kakaoAuth', 'owner', connectedOwner(Date.now()));
+    const kakao = makeKakao({ [MEMO_URL]: { status: 200 } });
+    _setFeedbackBudgetForTesting(0);
     try {
       await withFeedbackServer({ db, kakao, counter: makeInMemoryCounterImpl() }, async (base) => {
-        const started = Date.now();
-        const res = await postFeedback(base, goodFeedback());
-        expect(res.status, `만료 ${expired}`).toBe(200);
-        expect(Date.now() - started, `만료 ${expired}`).toBeLessThan(3_000);   // 예산 0.3초 — 카카오 상한 8초를 기다리지 않는다
+        expect((await postFeedback(base, goodFeedback())).status).toBe(200);
       });
     } finally {
       _setFeedbackBudgetForTesting(null);
     }
-    expect(db._docs('feedback'), `만료 ${expired}`).toHaveLength(1);
-    expect(kakao.calls.map((c) => c.url), `만료 ${expired}`).toEqual([expired ? TOKEN_URL : MEMO_URL]);
-    expect(kakao.calls[0].aborted(), `만료 ${expired}`).toBe(true);
-  }
-}));
-
-test('POST /feedback: 응답 예산이 이미 다 됐으면 카카오를 부르지 않고 저장만 한다', () => beforeClose(async () => {
-  const db = makeFeedbackDb();
-  db._put('kakaoAuth', 'owner', connectedOwner(Date.now()));
-  const kakao = makeKakao({ [MEMO_URL]: { status: 200 } });
-  _setFeedbackBudgetForTesting(0);
-  try {
-    await withFeedbackServer({ db, kakao, counter: makeInMemoryCounterImpl() }, async (base) => {
-      expect((await postFeedback(base, goodFeedback())).status).toBe(200);
-    });
-  } finally {
-    _setFeedbackBudgetForTesting(null);
-  }
-  expect(db._docs('feedback')).toHaveLength(1);
-  expect(kakao.calls).toHaveLength(0);
-}));
+    expect(db._docs('feedback')).toHaveLength(1);
+    expect(kakao.calls).toHaveLength(0);
+  }));
 
 test('의견 응답 예산 + 여유 5초 ≤ 화면이 기다리는 시간(src/feedback.ts TIMEOUT_MS)', () => {
   const root = path.resolve(import.meta.dirname, '../..');
@@ -2413,126 +2696,153 @@ test('의견 응답 예산 + 여유 5초 ≤ 화면이 기다리는 시간(src/f
   expect(FEEDBACK_REPLY_BUDGET_MS_DEFAULT + 5_000).toBeLessThanOrEqual(clientWait);
 });
 
-test('POST /feedback: 저장이 실패하면 503이고 카카오도 보내지 않는다', () => beforeClose(async () => {
-  const db = makeFeedbackDb({ failAdd: true });
-  db._put('kakaoAuth', 'owner', connectedOwner(Date.now()));
-  const kakao = makeKakao({ [MEMO_URL]: { status: 200 } });
-  await withFeedbackServer({ db, kakao }, async (base) => {
-    const res = await postFeedback(base, goodFeedback());
-    expect(res.status).toBe(503);
-    expect((await res.json()).code).toBe('feedback_store');
-  });
-  expect(kakao.calls).toHaveLength(0);
-}));
-
-test('POST /feedback: 형식이 틀리면 저장하지 않는다 — JSON이 아니면 415 · 8KB가 넘으면 413 · 깨진 JSON · 모르는 칸은 400', () => beforeClose(async () => {
-  const db = makeFeedbackDb();
-  await withFeedbackServer({ db, kakao: makeKakao({}) }, async (base) => {
-    const plain = await fetch(`${base}/feedback`, {
-      method: 'POST',
-      headers: { 'content-type': 'text/plain', 'x-booth-token': 'test-booth-token' },
-      body: JSON.stringify(goodFeedback())
-    });
-    expect(plain.status).toBe(415);
-    expect((await postFeedback(base, JSON.stringify({ ...goodFeedback(), text: '가'.repeat(3000) }))).status).toBe(413);
-    expect((await postFeedback(base, '{"name":')).status).toBe(400);
-    expect((await postFeedback(base, { ...goodFeedback(), photo: 'x' })).status).toBe(400);
-  });
-  expect(db._docs('feedback')).toEqual([]);
-}));
-
-test(`POST /feedback: 같은 곳에서 10분에 ${FEEDBACK_IP_MAX}건까지 받고 그다음은 429 · 저장하지 않는다`, () => beforeClose(async () => {
-  const db = makeFeedbackDb();
-  await runInSingleRateLimitBucket(async () => {
-    await withFeedbackServer({ db, kakao: makeKakao({}), counter: makeInMemoryCounterImpl() }, async (base) => {
-      for (let i = 0; i < FEEDBACK_IP_MAX; i++) expect((await postFeedback(base, goodFeedback())).status, `${i + 1}번째`).toBe(200);
-      const over = await postFeedback(base, goodFeedback());
-      expect(over.status).toBe(429);
-      expect((await over.json()).code).toBe('feedback_busy');
-    });
-  });
-  expect(db._docs('feedback').length % FEEDBACK_IP_MAX).toBe(0);
-}));
-
-test('POST /feedback: 하루 전체 한도에 닿으면 429다', () => beforeClose(async () => {
-  const db = makeFeedbackDb();
-  const counter = async (collectionName) => ({ allowed: collectionName !== 'dailyBudgetBuckets', count: 0 });
-  await withFeedbackServer({ db, kakao: makeKakao({}), counter }, async (base) => {
-    expect((await postFeedback(base, goodFeedback())).status).toBe(429);
-  });
-  expect(db._docs('feedback')).toEqual([]);
-}));
-
-test('POST /feedback: 기록(로그)에 이름 · 글 · 토큰 · 앱 키를 남기지 않는다(카카오가 실패한 경로까지)', () => beforeClose(async () => {
-  const lines = [];
-  const spies = ['log', 'error', 'warn'].map((m) => vi.spyOn(console, m).mockImplementation((...a) => lines.push(a.join(' '))));
-  try {
-    const db = makeFeedbackDb();
-    db._put('kakaoAuth', 'owner', connectedOwner(Date.now(), { accessExpiresAt: 0 }));
-    const kakao = makeKakao({
-      [TOKEN_URL]: { status: 400, json: { error: 'invalid_grant', error_description: 'refresh token ref-old expired' } }
-    });
-    await withFeedbackServer({ db, kakao }, async (base) => {
-      expect((await postFeedback(base, goodFeedback())).status).toBe(200);
-    });
-  } finally {
-    spies.forEach((s) => s.mockRestore());
-  }
-  const all = lines.join('\n');
-  expect(all).toContain('[feedback]');
-  for (const secret of ['김진행', '노트북 4번', 'ref-old', 'acc-old', 'test-kakao-rest-key', 'test-kakao-client-secret']) {
-    expect(all, secret).not.toContain(secret);
-  }
-}));
-
-test('카카오 토큰: 액세스 토큰이 곧 끝나면 먼저 갱신하고, 새 리프레시 토큰이 오면 덮어쓰고 안 오면 예전 것을 둔다', () => beforeClose(async () => {
-  for (const withNewRefresh of [true, false]) {
-    const db = makeFeedbackDb();
-    const now = Date.now();
-    db._put('kakaoAuth', 'owner', connectedOwner(now, { accessExpiresAt: now + 30_000 }));
-    const kakao = makeKakao({
-      [TOKEN_URL]: {
-        status: 200,
-        json: withNewRefresh
-          ? { access_token: 'acc-new', expires_in: 43199, refresh_token: 'ref-new', refresh_token_expires_in: 5184000 }
-          : { access_token: 'acc-new', expires_in: 43199 }
-      },
-      [MEMO_URL]: { status: 200 }
-    });
-    await withFeedbackServer({ db, kakao }, async (base) => {
-      expect((await postFeedback(base, goodFeedback())).status).toBe(200);
-    });
-    const [refresh, memo] = kakao.calls;
-    expect(refresh.url).toBe(TOKEN_URL);
-    expect(refresh.body).toEqual({
-      grant_type: 'refresh_token',
-      client_id: 'test-kakao-rest-key',
-      refresh_token: 'ref-old',
-      client_secret: 'test-kakao-client-secret'
-    });
-    expect(memo.headers.authorization).toBe('Bearer acc-new');
-    const owner = db._get('kakaoAuth', 'owner');
-    expect(owner.accessToken).toBe('acc-new');
-    expect(owner.refreshToken, `새 리프레시 ${withNewRefresh}`).toBe(withNewRefresh ? 'ref-new' : 'ref-old');
-    expect(owner.userId).toBe('777');
-  }
-}));
-
-test('카카오 토큰: 보내기가 401이면 한 번만 갱신해 다시 보내고, 또 401이면 멈춘다(저장은 남음)', () => beforeClose(async () => {
-  for (const secondStatus of [200, 401]) {
-    const db = makeFeedbackDb();
+test('POST /feedback: 저장이 실패하면 503이고 카카오도 보내지 않는다', () =>
+  beforeClose(async () => {
+    const db = makeFeedbackDb({ failAdd: true });
     db._put('kakaoAuth', 'owner', connectedOwner(Date.now()));
-    const kakao = makeKakao({
-      [MEMO_URL]: [{ status: 401, json: { code: -401 } }, { status: secondStatus }],
-      [TOKEN_URL]: { status: 200, json: { access_token: 'acc-new', expires_in: 43199 } }
-    });
+    const kakao = makeKakao({ [MEMO_URL]: { status: 200 } });
     await withFeedbackServer({ db, kakao }, async (base) => {
-      expect((await postFeedback(base, goodFeedback())).status).toBe(200);
+      const res = await postFeedback(base, goodFeedback());
+      expect(res.status).toBe(503);
+      expect((await res.json()).code).toBe('feedback_store');
     });
-    expect(kakao.calls.map((c) => c.url)).toEqual([MEMO_URL, TOKEN_URL, MEMO_URL]);
-    expect(db._docs('feedback')).toHaveLength(1);
-  }
-}));
+    expect(kakao.calls).toHaveLength(0);
+  }));
+
+test('POST /feedback: 형식이 틀리면 저장하지 않는다 — JSON이 아니면 415 · 8KB가 넘으면 413 · 깨진 JSON · 모르는 칸은 400', () =>
+  beforeClose(async () => {
+    const db = makeFeedbackDb();
+    await withFeedbackServer({ db, kakao: makeKakao({}) }, async (base) => {
+      const plain = await fetch(`${base}/feedback`, {
+        method: 'POST',
+        headers: { 'content-type': 'text/plain', 'x-booth-token': 'test-booth-token' },
+        body: JSON.stringify(goodFeedback())
+      });
+      expect(plain.status).toBe(415);
+      expect((await postFeedback(base, JSON.stringify({ ...goodFeedback(), text: '가'.repeat(3000) }))).status).toBe(
+        413
+      );
+      expect((await postFeedback(base, '{"name":')).status).toBe(400);
+      expect((await postFeedback(base, { ...goodFeedback(), photo: 'x' })).status).toBe(400);
+    });
+    expect(db._docs('feedback')).toEqual([]);
+  }));
+
+test(`POST /feedback: 같은 곳에서 10분에 ${FEEDBACK_IP_MAX}건까지 받고 그다음은 429 · 저장하지 않는다`, () =>
+  beforeClose(async () => {
+    const db = makeFeedbackDb();
+    await runInSingleRateLimitBucket(async () => {
+      await withFeedbackServer({ db, kakao: makeKakao({}), counter: makeInMemoryCounterImpl() }, async (base) => {
+        for (let i = 0; i < FEEDBACK_IP_MAX; i++)
+          expect((await postFeedback(base, goodFeedback())).status, `${i + 1}번째`).toBe(200);
+        const over = await postFeedback(base, goodFeedback());
+        expect(over.status).toBe(429);
+        expect((await over.json()).code).toBe('feedback_busy');
+      });
+    });
+    expect(db._docs('feedback').length % FEEDBACK_IP_MAX).toBe(0);
+  }));
+
+test('POST /feedback: 하루 전체 한도에 닿으면 429다', () =>
+  beforeClose(async () => {
+    const db = makeFeedbackDb();
+    const counter = async (collectionName) => ({ allowed: collectionName !== 'dailyBudgetBuckets', count: 0 });
+    await withFeedbackServer({ db, kakao: makeKakao({}), counter }, async (base) => {
+      expect((await postFeedback(base, goodFeedback())).status).toBe(429);
+    });
+    expect(db._docs('feedback')).toEqual([]);
+  }));
+
+test('POST /feedback: 기록(로그)에 이름 · 글 · 토큰 · 앱 키를 남기지 않는다(카카오가 실패한 경로까지)', () =>
+  beforeClose(async () => {
+    const lines = [];
+    const spies = ['log', 'error', 'warn'].map((m) =>
+      vi.spyOn(console, m).mockImplementation((...a) => lines.push(a.join(' ')))
+    );
+    try {
+      const db = makeFeedbackDb();
+      db._put('kakaoAuth', 'owner', connectedOwner(Date.now(), { accessExpiresAt: 0 }));
+      const kakao = makeKakao({
+        [TOKEN_URL]: {
+          status: 400,
+          json: { error: 'invalid_grant', error_description: 'refresh token ref-old expired' }
+        }
+      });
+      await withFeedbackServer({ db, kakao }, async (base) => {
+        expect((await postFeedback(base, goodFeedback())).status).toBe(200);
+      });
+    } finally {
+      spies.forEach((s) => s.mockRestore());
+    }
+    const all = lines.join('\n');
+    expect(all).toContain('[feedback]');
+    for (const secret of [
+      '김진행',
+      '노트북 4번',
+      'ref-old',
+      'acc-old',
+      'test-kakao-rest-key',
+      'test-kakao-client-secret'
+    ]) {
+      expect(all, secret).not.toContain(secret);
+    }
+  }));
+
+test('카카오 토큰: 액세스 토큰이 곧 끝나면 먼저 갱신하고, 새 리프레시 토큰이 오면 덮어쓰고 안 오면 예전 것을 둔다', () =>
+  beforeClose(async () => {
+    for (const withNewRefresh of [true, false]) {
+      const db = makeFeedbackDb();
+      const now = Date.now();
+      db._put('kakaoAuth', 'owner', connectedOwner(now, { accessExpiresAt: now + 30_000 }));
+      const kakao = makeKakao({
+        [TOKEN_URL]: {
+          status: 200,
+          json: withNewRefresh
+            ? {
+                access_token: 'acc-new',
+                expires_in: 43199,
+                refresh_token: 'ref-new',
+                refresh_token_expires_in: 5184000
+              }
+            : { access_token: 'acc-new', expires_in: 43199 }
+        },
+        [MEMO_URL]: { status: 200 }
+      });
+      await withFeedbackServer({ db, kakao }, async (base) => {
+        expect((await postFeedback(base, goodFeedback())).status).toBe(200);
+      });
+      const [refresh, memo] = kakao.calls;
+      expect(refresh.url).toBe(TOKEN_URL);
+      expect(refresh.body).toEqual({
+        grant_type: 'refresh_token',
+        client_id: 'test-kakao-rest-key',
+        refresh_token: 'ref-old',
+        client_secret: 'test-kakao-client-secret'
+      });
+      expect(memo.headers.authorization).toBe('Bearer acc-new');
+      const owner = db._get('kakaoAuth', 'owner');
+      expect(owner.accessToken).toBe('acc-new');
+      expect(owner.refreshToken, `새 리프레시 ${withNewRefresh}`).toBe(withNewRefresh ? 'ref-new' : 'ref-old');
+      expect(owner.userId).toBe('777');
+    }
+  }));
+
+test('카카오 토큰: 보내기가 401이면 한 번만 갱신해 다시 보내고, 또 401이면 멈춘다(저장은 남음)', () =>
+  beforeClose(async () => {
+    for (const secondStatus of [200, 401]) {
+      const db = makeFeedbackDb();
+      db._put('kakaoAuth', 'owner', connectedOwner(Date.now()));
+      const kakao = makeKakao({
+        [MEMO_URL]: [{ status: 401, json: { code: -401 } }, { status: secondStatus }],
+        [TOKEN_URL]: { status: 200, json: { access_token: 'acc-new', expires_in: 43199 } }
+      });
+      await withFeedbackServer({ db, kakao }, async (base) => {
+        expect((await postFeedback(base, goodFeedback())).status).toBe(200);
+      });
+      expect(kakao.calls.map((c) => c.url)).toEqual([MEMO_URL, TOKEN_URL, MEMO_URL]);
+      expect(db._docs('feedback')).toHaveLength(1);
+    }
+  }));
 
 test('GET /kakao/start: 카카오 로그인으로 보내고, 대기 문서에는 state 원문이 아니라 해시만 둔다', async () => {
   const db = makeFeedbackDb();
@@ -2559,7 +2869,10 @@ async function startKakaoConnect(base) {
   return new URL(res.headers.get('location')).searchParams.get('state');
 }
 const connectRoutes = (userId = 777) => ({
-  [TOKEN_URL]: { status: 200, json: { access_token: 'acc-1', expires_in: 43199, refresh_token: 'ref-1', refresh_token_expires_in: 5184000 } },
+  [TOKEN_URL]: {
+    status: 200,
+    json: { access_token: 'acc-1', expires_in: 43199, refresh_token: 'ref-1', refresh_token_expires_in: 5184000 }
+  },
   [ME_URL]: { status: 200, json: { id: userId } },
   [MEMO_URL]: { status: 200 }
 });
@@ -2594,7 +2907,8 @@ test('GET /kakao/callback: 틀린 · 지난 state, 로그인 취소는 연결하
     const kakao = makeKakao(connectRoutes());
     await withFeedbackServer({ db, kakao }, async (base) => {
       const state = await startKakaoConnect(base);
-      if (kind === 'expired') db._put('kakaoAuth', 'pending', { ...db._get('kakaoAuth', 'pending'), expiresAt: Date.now() - 1 });
+      if (kind === 'expired')
+        db._put('kakaoAuth', 'pending', { ...db._get('kakaoAuth', 'pending'), expiresAt: Date.now() - 1 });
       const q = {
         wrong: `code=abc&state=${'0'.repeat(32)}`,
         expired: `code=abc&state=${state}`,
@@ -2642,7 +2956,12 @@ test('cleanupOldFeedback: 받은 지 90일 지난 의견만 지운다', async ()
   db._put('feedback', 'new', { createdAt: new Date(now - 1000) });
   expect(FEEDBACK_TTL_MS).toBe(90 * 24 * 60 * 60 * 1000);
   expect(await cleanupOldFeedback(db, now)).toBe(1);
-  expect(db._docs('feedback').map(([id]) => id).sort()).toEqual(['edge', 'new']);
+  expect(
+    db
+      ._docs('feedback')
+      .map(([id]) => id)
+      .sort()
+  ).toEqual(['edge', 'new']);
 });
 
 /* ── 의견 마감(2026-11-08 Bumm님, 팀장 전달 — _docs/intents/2026-11-08-feedback-close) ── */

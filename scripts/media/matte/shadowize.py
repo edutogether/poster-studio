@@ -14,8 +14,14 @@ GRAY_SAT = 28          # 채도가 이보다 높으면 그림자가 아니라 �
 def _grow(seed, allowed):
     m = seed & allowed
     while True:
-        n = m.copy(); n[1:] |= m[:-1]; n[:-1] |= m[1:]; n[:, 1:] |= m[:, :-1]; n[:, :-1] |= m[:, 1:]; n &= allowed
-        if (n == m).all(): return m
+        n = m.copy()
+        n[1:] |= m[:-1]
+        n[:-1] |= m[1:]
+        n[:, 1:] |= m[:, :-1]
+        n[:, :-1] |= m[:, 1:]
+        n &= allowed
+        if (n == m).all():
+            return m
         m = n
 
 
@@ -24,19 +30,24 @@ RESTORE_SAT = 22   # 배경과 이어진 흰색·회색이 아니면서 이만�
 
 def refine_alpha(rgb, alpha):
     """AI 배경 분리가 그림 요소(색이 있는 부분)를 배경으로 지운 곳을 되살린다. 회색 그림자는 건드리지 않는다."""
-    v = rgb.max(2).astype(int); sat = v - rgb.min(2).astype(int)
-    border = np.zeros(v.shape, bool); border[0] = border[-1] = border[:, 0] = border[:, -1] = True
+    v = rgb.max(2).astype(int)
+    sat = v - rgb.min(2).astype(int)
+    border = np.zeros(v.shape, bool)
+    border[0] = border[-1] = border[:, 0] = border[:, -1] = True
     bg = _grow(border, (v >= 247) & (sat <= 8))
     restore = ~bg & (sat >= RESTORE_SAT) & (alpha < 128)
-    out = alpha.copy(); out[restore] = 255
+    out = alpha.copy()
+    out[restore] = 255
     return out, int(restore.sum())
 
 
 def shadowize(rgb, alpha):
-    rgb = rgb.astype(np.float64); a = alpha.astype(np.float64) / 255.0
+    rgb = rgb.astype(np.float64)
+    a = alpha.astype(np.float64) / 255.0
     bgmask = (a < 0.02) & (rgb.min(2) > 240)
     W = np.median(rgb[bgmask].mean(1)) if bgmask.any() else 255.0     # 이 그림의 배경 흰색 값
-    L = rgb.mean(2); sat = rgb.max(2) - rgb.min(2)
+    L = rgb.mean(2)
+    sat = rgb.max(2) - rgb.min(2)
     s = np.clip(1 - L / W, 0, 1)
     s = np.clip((s - NOISE) / (1 - NOISE), 0, 1)
     s[(sat > GRAY_SAT) | (a >= 0.999)] = 0
@@ -60,7 +71,8 @@ if __name__ == '__main__':
     for sp in srcs:
         base = os.path.splitext(os.path.basename(sp))[0]
         mp = os.path.join(MATTE, base + '.png')
-        if not os.path.exists(mp): continue
+        if not os.path.exists(mp):
+            continue
         rgb = np.asarray(Image.open(sp).convert('RGB').resize(Image.open(mp).size, Image.LANCZOS))
         alpha = np.asarray(Image.open(mp))[..., 3]
         alpha, restored = refine_alpha(rgb, alpha)

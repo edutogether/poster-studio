@@ -4,18 +4,17 @@ import { classifyGenerateFailure, FAILURE_CODES } from "../src/generateFailure";
 
 // 실패 종류 → 다음 단추(2026-10-16). 서버가 주는 code를 하나도 빠뜨리지 않고 가르는지, code가 없을 때도 가르는지 고정한다.
 test("서버가 주는 code는 전부 이 함수가 안다(모르는 code가 «다시 만들기»로 조용히 떨어지지 않게)", () => {
-  const lines = fs.readFileSync("functions/index.js", "utf8").split(/\r?\n/);
+  // 소스를 통째로 읽고 줄바꿈에 상관없이 가른다(prettier가 한 줄 호출을 여러 줄로 펴도 같은 code를 찾는다, 12/19)
+  const src = fs.readFileSync("functions/index.js", "utf8");
   const codes = new Set<string>();
-  for (const line of lines) {
-    // 응답 본문의 code(json({ error, code }) · mapGenerateError의 { status, code, message })와 denyWithCleanup의 다섯째 인자
-    if (/json\(\{ error:/.test(line) || /return \{ status: \d+, code:/.test(line) || /^\s+code: '/.test(line)) {
-      for (const m of line.matchAll(/code: '([a-z_]+)'/g)) codes.add(m[1]);
-    }
-    if (/denyWithCleanup\(req, res, \d+,/.test(line)) {
-      const m = /, '([a-z_]+)'\);/.exec(line);
-      if (m) codes.add(m[1]);
-    }
-  }
+  // 응답 본문의 code(json({ error, code }) · mapGenerateError의 { status, code, message })와 denyWithCleanup의 다섯째 인자
+  const patterns = [
+    /json\(\{\s*error:[^}]*?\bcode:\s*'([a-z_]+)'/g,
+    /return \{\s*status: \d+,\s*code:\s*'([a-z_]+)'/g,
+    /^[ \t]+code: '([a-z_]+)'/gm,
+    /denyWithCleanup\(\s*req,\s*res,\s*\d+,[^;]*?,\s*'([a-z_]+)',?\s*\)/g,
+  ];
+  for (const re of patterns) for (const m of src.matchAll(re)) codes.add(m[1]);
   // 의견 받기(/feedback, 2026-11-05)의 code는 생성 실패 창과 상관없다 — 이름이 모두 feedback_으로 시작하고 의견 창이 따로 가른다(test/feedback.test.tsx)
   for (const code of [...codes]) if (code.startsWith("feedback_")) codes.delete(code);
   expect(codes.size, "서버에서 code를 거의 못 찾으면 이 검사는 빈 게이트다").toBeGreaterThanOrEqual(15);

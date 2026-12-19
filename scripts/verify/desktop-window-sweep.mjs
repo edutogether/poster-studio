@@ -21,7 +21,8 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import readline from 'node:readline';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { readMonitors, find125 } from './monitor-scale.mjs';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
 
@@ -127,8 +128,8 @@ report.hidden.start = !(await visibleNow());
 
 // 창 안쪽을 w×h(CSS px)로 — 100% 자리는 (0,0)(숨은 창이라 보이지 않는다), 125% 자리는 아래 모니터 왼쪽 위
 // 125% 자리는 이 PC 모니터의 실제 배율을 읽어 찾는다(12/19 — 예전에는 아래 모니터를 125%로 박아 두었는데 지금은 세 모니터 모두 100%라 «배율 1»로 늘 걸렸다)
-const MONITORS = JSON.parse(spawnSync('powershell', ['-NoProfile', '-Command', `Add-Type -AssemblyName System.Windows.Forms; Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition 'using System;using System.Runtime.InteropServices;public class Mn{[DllImport("shcore.dll")]public static extern int GetDpiForMonitor(IntPtr h,int t,out uint x,out uint y);[DllImport("user32.dll")]public static extern IntPtr MonitorFromPoint(System.Drawing.Point p,int f);}'; ConvertTo-Json -Compress -InputObject @([System.Windows.Forms.Screen]::AllScreens | ForEach-Object { $x=[uint32]0;$y=[uint32]0; [void][Mn]::GetDpiForMonitor([Mn]::MonitorFromPoint($_.Bounds.Location,2),0,[ref]$x,[ref]$y); @{ x=$_.Bounds.X; y=$_.Bounds.Y; w=$_.Bounds.Width; h=$_.Bounds.Height; dpi=[int]$x } })`], { encoding: 'utf8', windowsHide: true }).stdout.trim() || '[]');
-const MON125 = MONITORS.find((m) => m.dpi === 120) ?? null;
+const MONITORS = readMonitors();   // monitor-scale.mjs — 배율을 아는 방식으로 읽는다(모르는 방식은 늘 96)
+const MON125 = find125(MONITORS);
 async function resize(page, hwnd, w, h, scale = 1) {
   const [x, y] = scale === 1 || !MON125 ? [0, 0] : [MON125.x + 24, MON125.y + 24];
   const r = (await cmd(`client ${hwnd} ${Math.round(w * scale)} ${Math.round(h * scale)} ${x} ${y}`)).split(' ');

@@ -22,15 +22,24 @@ MIN_PX = 30        # 한 프레임에서 투명해진 소품 화소가 이 이�
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('frames'); ap.add_argument('rgba'); ap.add_argument('--json'); ap.add_argument('--selftest', action='store_true'); ap.add_argument('--fix')
+    ap.add_argument('frames')
+    ap.add_argument('rgba')
+    ap.add_argument('--json')
+    ap.add_argument('--selftest', action='store_true')
+    ap.add_argument('--fix')
     a = ap.parse_args()
     names = sorted(os.path.basename(f) for f in glob.glob(os.path.join(a.rgba, '*.png')))
-    if not names: print('프레임 0장 — 대상이 없으면 통과가 아니라 실패다', file=sys.stderr); return 2
+    if not names:
+        print('프레임 0장 — 대상이 없으면 통과가 아니라 실패다', file=sys.stderr)
+        return 2
     rgb = np.stack([np.asarray(Image.open(os.path.join(a.frames, n)).convert('RGB')) for n in names])
     alpha = np.stack([np.asarray(Image.open(os.path.join(a.rgba, n)).convert('RGBA'))[..., 3] for n in names])
-    if rgb.shape[1:3] != alpha.shape[1:3]: print('프레임과 누끼 크기가 다르다', file=sys.stderr); return 2
+    if rgb.shape[1:3] != alpha.shape[1:3]:
+        print('프레임과 누끼 크기가 다르다', file=sys.stderr)
+        return 2
     still = np.zeros(rgb.shape[1:3], np.float32)
-    for c in range(3): still = np.maximum(still, rgb[..., c].astype(np.float32).std(0))
+    for c in range(3):
+        still = np.maximum(still, rgb[..., c].astype(np.float32).std(0))
     med = np.median(alpha, 0)
     if a.fix:
         assert not os.path.exists(a.fix), f'출력 폴더가 이미 있다: {a.fix}'
@@ -40,7 +49,8 @@ def main():
         raised = 0
         for i, n in enumerate(names):
             im = np.asarray(Image.open(os.path.join(a.rgba, n)).convert('RGBA')).copy()
-            low = im[..., 3] < floor; raised += int(low.sum())
+            low = im[..., 3] < floor
+            raised += int(low.sum())
             im[..., 3] = np.maximum(im[..., 3], floor)
             Image.fromarray(im, 'RGBA').save(os.path.join(a.fix, n))
         print(f'고침: 움직이지 않는 불투명 화소 {int(keep.sum())} · 투명도를 올린 화소(프레임 합) {raised} → {a.fix}')
@@ -49,26 +59,34 @@ def main():
     solid = ndi.binary_erosion(solid, iterations=2)          # 소품 가장자리(원래 반투명한 곳)는 뺀다
     if a.selftest:
         ys, xs = np.nonzero(ndi.binary_erosion(solid, iterations=20))
-        if not len(ys): print('자기검사: 소품 화소를 찾지 못했다', file=sys.stderr); return 1
+        if not len(ys):
+            print('자기검사: 소품 화소를 찾지 못했다', file=sys.stderr)
+            return 1
         y, x = ys[len(ys) // 2], xs[len(xs) // 2]
-        for i in (9, 10, 11): alpha[i, y - 20:y + 20, x - 20:x + 20] = 0
+        for i in (9, 10, 11):
+            alpha[i, y - 20:y + 20, x - 20:x + 20] = 0
     rows = []
     for i, n in enumerate(names, 1):
         drop = solid & (alpha[i - 1] < DROP)
         lab, k = ndi.label(drop)
-        if not k: continue
-        sizes = ndi.sum(drop, lab, range(1, k + 1)); big = np.isin(lab, [j + 1 for j, s in enumerate(sizes) if s >= 8])
+        if not k:
+            continue
+        sizes = ndi.sum(drop, lab, range(1, k + 1))
+        big = np.isin(lab, [j + 1 for j, s in enumerate(sizes) if s >= 8])
         if big.sum() >= MIN_PX:
             ys, xs = np.nonzero(big)
             rows.append({'frame': i, 'px': int(big.sum()), 'box': [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())],
                          'min_alpha': int(alpha[i - 1][big].min())})
-    if a.json: json.dump({'solid_px': int(solid.sum()), 'rows': rows}, open(a.json, 'w', encoding='utf-8'), ensure_ascii=False)
+    if a.json:
+        json.dump({'solid_px': int(solid.sum()), 'rows': rows}, open(a.json, 'w', encoding='utf-8'), ensure_ascii=False)
     fr = [r['frame'] for r in rows]
     print(f'{len(names)}프레임 · 움직이지 않는 소품 화소 {int(solid.sum())} · 투명해진 프레임 {len(fr)}'
           + (f' · {fr[:20]}{" …" if len(fr) > 20 else ""}' if fr else ''))
-    for r in rows[:10]: print(f'  {r["frame"]}번: {r["px"]}화소, 자리 {r["box"]}, 가장 낮은 투명도 {r["min_alpha"]}')
+    for r in rows[:10]:
+        print(f'  {r["frame"]}번: {r["px"]}화소, 자리 {r["box"]}, 가장 낮은 투명도 {r["min_alpha"]}')
     if not solid.any() and not a.selftest:
-        print('  움직이지 않는 소품 화소가 0이다 — 이 영상은 이 검사로 본 것이 없다(통과가 아니다)'); return 3
+        print('  움직이지 않는 소품 화소가 0이다 — 이 영상은 이 검사로 본 것이 없다(통과가 아니다)')
+        return 3
     if a.selftest:
         got = all(any(r['frame'] == i for r in rows) for i in (10, 11, 12))
         print(f'자기검사 · 일부러 투명하게 만든 10~12번: {"걸림" if got else "놓침"}')

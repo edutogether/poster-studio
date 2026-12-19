@@ -27,18 +27,21 @@ SHADOW_CAP = 0.85  # 그림자 진하기를 올려도 이보다 진해지지 않
 
 
 def hsv_s(rgb):
-    v = rgb.max(2).astype(np.float64); return (v - rgb.min(2)) / np.maximum(v, 1)
+    v = rgb.max(2).astype(np.float64)
+    return (v - rgb.min(2)) / np.maximum(v, 1)
 
 
 def restore_mask(rgb, ai_a):
     """AI가 덩어리째 지운 색 있는 그림(새싹·흙 등)만 찾는다.
     예전 규칙(refine_alpha)은 경계의 반투명 화소까지 완전 불투명으로 되살려 가장자리를 계단처럼 만들었다 —
     그래서 가는 띠는 깎아 내고(열림 연산), 일정 크기 이상 덩어리만 되살린다."""
-    v = rgb.max(2).astype(int); sat = v - rgb.min(2).astype(int)
+    v = rgb.max(2).astype(int)
+    sat = v - rgb.min(2).astype(int)
     cand = (sat >= RESTORE_SAT) & (ai_a < 128)
     cand = ndi.binary_opening(cand, iterations=2)
     lab, n = ndi.label(cand)
-    if not n: return cand
+    if not n:
+        return cand
     idx = range(1, n + 1)
     sizes = ndi.sum(np.ones(lab.shape), lab, idx)
     # 덩어리 «평균» 채도로 가른다: 잎의 밝은 반사광처럼 화소 하나는 옅어도 덩어리 전체가 진하면 그림이고,
@@ -49,9 +52,11 @@ def restore_mask(rgb, ai_a):
 
 
 def trimap(rgb, ai_a):
-    v = rgb.max(2).astype(int); sat = v - rgb.min(2).astype(int)
+    v = rgb.max(2).astype(int)
+    sat = v - rgb.min(2).astype(int)
     whiteish = (v >= 246) & (sat <= 8)
-    border = np.zeros(v.shape, bool); border[0] = border[-1] = border[:, 0] = border[:, -1] = True
+    border = np.zeros(v.shape, bool)
+    border[0] = border[-1] = border[:, 0] = border[:, -1] = True
     outside = _grow(border, whiteish)
     lab, n = ndi.label(whiteish & ~outside & (ai_a < 128))
     sizes = ndi.sum(np.ones(lab.shape), lab, range(1, n + 1)) if n else np.array([])
@@ -60,7 +65,9 @@ def trimap(rgb, ai_a):
     shadow = (ai_a < 128) & ((hsv_s(rgb) < SHADE_S) | (v < DARK_SHADE)) & (v < 246)
     fg = ndi.binary_erosion(ai_a >= 128, iterations=BAND)
     bg = (ndi.binary_erosion(ai_a < 128, iterations=BAND) | outside | gaps | shadow) & ~fg
-    t = np.full(v.shape, 0.5); t[fg] = 1.0; t[bg] = 0.0
+    t = np.full(v.shape, 0.5)
+    t[fg] = 1.0
+    t[bg] = 0.0
     return t
 
 
@@ -69,7 +76,8 @@ def unmix_local(C, a, s):
     관측색 C = α·F + (1−α)·B  (B = 가장 가까운 완전 배경 화소의 색)  →  F = B + (C − B)/α
     그리고 그 배경에 진 그림자(s)를 경계 화소에도 이어 붙인다: 투명도 α + s(1−α), 색 α·F / 그 투명도."""
     _, (by, bx) = ndi.distance_transform_edt(a > 0, return_indices=True)
-    B = C[by, bx]; sB = s[by, bx]
+    B = C[by, bx]
+    sB = s[by, bx]
     F = np.clip(B + (C - B) / np.maximum(a, 1e-3)[..., None], 0, 255)
     weak = (a > 0) & (a < WEAK)
     if weak.any():   # 너무 옅으면 나눗셈이 불안정하다 → 가장 가까운 확실한 화소의 색을 빌린다
@@ -97,16 +105,19 @@ def refine(rgb, ai_a, shadow_gain=1.0):
     a = (a * 255).round() / 255.0
     bgmask = (t == 0) & (rgb.min(2) > 240)
     W = float(np.median(rgb[bgmask].mean(1))) if bgmask.any() else 255.0
-    C = rgb.astype(np.float64); L = C.mean(2)
+    C = rgb.astype(np.float64)
+    L = C.mean(2)
     s = np.clip((np.clip(1 - L / W, 0, 1) - NOISE) / (1 - NOISE), 0, 1)   # 완전 배경 화소의 그림자 세기
     s[((hsv_s(rgb) >= SHADE_S) & (rgb.max(2) >= DARK_SHADE)) | (a > 0)] = 0
-    if shadow_gain != 1.0: s = np.minimum(s * shadow_gain, np.maximum(s, SHADOW_CAP))
+    if shadow_gain != 1.0:
+        s = np.minimum(s * shadow_gain, np.maximum(s, SHADOW_CAP))
     out_rgb, out_a = unmix_local(C, a, s)
     return np.clip(out_rgb.round(), 0, 255).astype(np.uint8), np.clip((out_a * 255).round(), 0, 255).astype(np.uint8), W, int(restored.sum())
 
 
 if __name__ == '__main__':
-    SRC, MATTE, OUT = sys.argv[1:4]; GAIN = float(sys.argv[4]) if len(sys.argv) > 4 else 1.0
+    SRC, MATTE, OUT = sys.argv[1:4]
+    GAIN = float(sys.argv[4]) if len(sys.argv) > 4 else 1.0
     rgb = np.asarray(Image.open(SRC).convert('RGB'))
     ai_a = np.asarray(Image.open(MATTE).convert('RGBA'))[..., 3]
     o_rgb, o_a, W, restored = refine(rgb, ai_a, GAIN)
