@@ -1,5 +1,9 @@
 # CHANGELOG — Poster Studio
 
+## 2026-12-20(일) — 종합감사 후속 배포 (대표님 12/20 00:10 «다 끝나면 점수표 보여주고 배포하자», 팀장 전달)
+
+- 12/19 가지 `work`(c7ea346)를 PR #38로 main에 합쳐(`4ed2c8d`) 배포했다. CI 전 단계 초록(test · deploy-functions · deploy-hosting), 라이브 확인: 두 주소 200 · 번들 일치 · 함수 `/health` ok · 촬영 전 화면 콘솔 오류 0. 공개 설치 파일은 3.6.6 그대로. 되돌릴 자리 `poster-studio-freeze-20261220-pre-work-merge`(main 80050f8), 합친 뒤 프리즈 `poster-studio-freeze-20261220-audited-100`.
+
 ## 2026-12-19(토) — 종합감사 후속: 시험 속도 · 의존성 최신판 (지시 대표님 · 팀장 전달, 가지 `work`)
 
 - `test/deploy-filter-step.test.js`: 경우마다 임시 저장소를 새로 만들던 것을 처음 한 번만 만들어 복사하게 했다(확인하는 내용은 그대로). 경우당 1.4~10초 → 약 0.9초, PC가 바쁜 중에도 25건 반복 통과.
