@@ -33,69 +33,95 @@ def input_image(scene, out, src=None):
     base = Image.open(os.path.join(ART, f'{scene}.png'))
     art = Image.open(src).convert('RGBA').resize(base.size, Image.LANCZOS) if src else base.convert('RGBA')
     a = np.asarray(art)
-    if a[..., 3].min() < 255: raise SystemExit(f'{scene}: 원화에 투명한 곳이 있다 — 16:9 캔버스에 얹는 방식을 다시 정해야 한다')
+    if a[..., 3].min() < 255:
+        raise SystemExit(f'{scene}: 원화에 투명한 곳이 있다 — 16:9 캔버스에 얹는 방식을 다시 정해야 한다')
     rgb = a[..., :3]
     border = np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]])
     bg = tuple(int(v) for v in np.median(border, 0))
-    h = art.height; w = round(h * 16 / 9)
-    canvas = Image.new('RGB', (w, h), bg); canvas.paste(art.convert('RGB'), ((w - art.width) // 2, 0))
+    h = art.height
+    w = round(h * 16 / 9)
+    canvas = Image.new('RGB', (w, h), bg)
+    canvas.paste(art.convert('RGB'), ((w - art.width) // 2, 0))
     canvas.save(out)
     return {'크기': [w, h], '여백색': bg}
 
 
 def spent(log):
-    if not os.path.exists(log): raise SystemExit(f'비용 기록이 없다: {log} — 시험 누적부터 적어 두고 시작한다')
+    if not os.path.exists(log):
+        raise SystemExit(f'비용 기록이 없다: {log} — 시험 누적부터 적어 두고 시작한다')
     return round(sum(json.loads(l)['비용'] for l in open(log, encoding='utf-8') if l.strip()), 2)
 
 
 def call(url, token, body):
     req = urllib.request.Request(url, json.dumps(body).encode(), {'Authorization': f'Bearer {token}', 'Content-Type': 'application/json', 'x-goog-user-project': PROJECT})
     try:
-        with urllib.request.urlopen(req, timeout=120) as r: return r.status, json.load(r)
+        with urllib.request.urlopen(req, timeout=120) as r:
+            return r.status, json.load(r)
     except urllib.error.HTTPError as e:
         return e.code, json.loads(e.read() or b'{}')
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('scene'); ap.add_argument('work'); ap.add_argument('--account', required=True)
-    ap.add_argument('--no-last-frame', action='store_true'); ap.add_argument('--last-image'); ap.add_argument('--negative', action='store_true'); ap.add_argument('--stop', type=float, default=None); ap.add_argument('--confirm', action='store_true')
+    ap.add_argument('scene')
+    ap.add_argument('work')
+    ap.add_argument('--account', required=True)
+    ap.add_argument('--no-last-frame', action='store_true')
+    ap.add_argument('--last-image')
+    ap.add_argument('--negative', action='store_true')
+    ap.add_argument('--stop', type=float, default=None)
+    ap.add_argument('--confirm', action='store_true')
     # 한 장면을 짧은 영상 여럿으로 이어 붙일 때(11번: 원화 → 안기 4초 + 안기 → 안아 올림 4초): 첫 장면 그림·길이·지시문을 따로 준다
-    ap.add_argument('--first-image'); ap.add_argument('--seconds', type=int, choices=[4, 6, 8], default=SECONDS); ap.add_argument('--prompt-file')
+    ap.add_argument('--first-image')
+    ap.add_argument('--seconds', type=int, choices=[4, 6, 8], default=SECONDS)
+    ap.add_argument('--prompt-file')
     a = ap.parse_args()
-    scene = a.scene.zfill(2); d = os.path.join(a.work, scene); os.makedirs(d, exist_ok=True)
+    scene = a.scene.zfill(2)
+    d = os.path.join(a.work, scene)
+    os.makedirs(d, exist_ok=True)
     log = os.path.join(a.work, 'cost-log.jsonl')
     tries = 1 + sum(1 for l in open(log, encoding='utf-8') if l.strip() and json.loads(l).get('장면') == scene) if os.path.exists(log) else 1
     name = f'try{tries}'
     info = input_image(scene, os.path.join(d, f'{name}-first-16x9.png'), a.first_image)
-    if a.last_image: input_image(scene, os.path.join(d, f'{name}-last-16x9.png'), a.last_image)
+    if a.last_image:
+        input_image(scene, os.path.join(d, f'{name}-last-16x9.png'), a.last_image)
     prompt = open(a.prompt_file or os.path.join(PROMPTS, f'{scene}.txt'), encoding='utf-8').read().replace('\r\n', '\n')
     open(os.path.join(d, f'{name}-prompt.txt'), 'w', encoding='utf-8').write(prompt)
-    cost = round(a.seconds * RATE, 2); before = spent(log)
+    cost = round(a.seconds * RATE, 2)
+    before = spent(log)
     print(f'장면 {scene} {name} · 입력 {info} · 끝 장면 지정 {"안 함" if a.no_last_frame else (a.last_image or "원화")} · 이번 ${cost} · 누적 ${before} → ${before + cost:.2f}' + (f' (멈춤 ${a.stop})' if a.stop is not None else ''))
-    if a.stop is not None and before + cost > a.stop: print('정한 금액을 넘는다 — 요청하지 않는다'); sys.exit(4)
-    if not a.confirm: print('--confirm 없음 — 요청하지 않았다'); sys.exit(0)
+    if a.stop is not None and before + cost > a.stop:
+        print('정한 금액을 넘는다 — 요청하지 않는다')
+        sys.exit(4)
+    if not a.confirm:
+        print('--confirm 없음 — 요청하지 않았다')
+        sys.exit(0)
     token = subprocess.run([shutil.which('gcloud'), 'auth', 'print-access-token', a.account], capture_output=True, text=True, check=True).stdout.strip()
     img = {'bytesBase64Encoded': base64.b64encode(open(os.path.join(d, f'{name}-first-16x9.png'), 'rb').read()).decode(), 'mimeType': 'image/png'}
     inst = {'prompt': prompt, 'image': img}
     if a.last_image:
         inst['lastFrame'] = {'bytesBase64Encoded': base64.b64encode(open(os.path.join(d, f'{name}-last-16x9.png'), 'rb').read()).decode(), 'mimeType': 'image/png'}
-    elif not a.no_last_frame: inst['lastFrame'] = img
+    elif not a.no_last_frame:
+        inst['lastFrame'] = img
     base = f'https://{LOC}-aiplatform.googleapis.com/v1/projects/{PROJECT}/locations/{LOC}/publishers/google/models/{MODEL}'
     t0 = time.time()
     params = dict(PARAMS, durationSeconds=a.seconds)
-    if a.negative: params['negativePrompt'] = NEGATIVE
+    if a.negative:
+        params['negativePrompt'] = NEGATIVE
     st, op = call(f'{base}:predictLongRunning', token, {'instances': [inst], 'parameters': params})
     rec = {'t': datetime.now(timezone.utc).isoformat(timespec='seconds'), '장면': scene, '시도': name, '모델': MODEL, '조건': params, '끝장면': (os.path.basename(a.last_image) if a.last_image else (not a.no_last_frame))}
     if st != 200 or 'name' not in op:
-        rec.update(단계='요청 실패', 상태=st, 오류=str(op.get('error', op))[:300], 비용=0); open(log, 'a', encoding='utf-8').write(json.dumps(rec, ensure_ascii=False) + '\n')
-        print('요청 실패', st); sys.exit(1)
+        rec.update(단계='요청 실패', 상태=st, 오류=str(op.get('error', op))[:300], 비용=0)
+        open(log, 'a', encoding='utf-8').write(json.dumps(rec, ensure_ascii=False) + '\n')
+        print('요청 실패', st)
+        sys.exit(1)
     # 접수되면 생성 결과와 상관없이 과금될 수 있다고 보고 기록한다(걸러지거나 실패해도 보수적으로 센다)
     rec.update(작업=op['name'].rsplit('/', 1)[-1], 비용=cost)
     for _ in range(120):
         time.sleep(10)
         _, s = call(f'{base}:fetchPredictOperation', token, {'operationName': op['name']})
-        if not s.get('done'): continue
+        if not s.get('done'):
+            continue
         vids = (s.get('response') or {}).get('videos') or []
         rec.update(단계='완료' if vids else '결과 없음', 걸린초=round(time.time() - t0, 1), 걸러짐=(s.get('response') or {}).get('raiMediaFilteredCount', 0), 오류=(s.get('error') or {}).get('message'))
         if vids and vids[0].get('bytesBase64Encoded'):

@@ -44,9 +44,11 @@ from scipy import ndimage as ndi
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location('gate', os.path.join(HERE, 'check-face-elements.py'))
-gate = importlib.util.module_from_spec(spec); spec.loader.exec_module(gate)
+gate = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(gate)
 spec = importlib.util.spec_from_file_location('fix', os.path.join(HERE, 'remove-face-marks.py'))
-fix = importlib.util.module_from_spec(spec); spec.loader.exec_module(fix)
+fix = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(fix)
 
 RIM = 4            # 얼굴판 가장자리에서 이만큼 안쪽만 칠한다
 ZONE = 0.45        # 원화 입 자리에서 얼굴 상자 높이의 이 배수 안을 칠한다(--zone mouth)
@@ -98,9 +100,11 @@ def visor_of(crop, core):
     v = crop.max(2).astype(np.int32)
     cx0, cy0, cx1, cy1 = core
     lab, n = ndi.label(v < gate.DARK)
-    if not n: return None
+    if not n:
+        return None
     overlap = ndi.sum(np.ones((cy1 - cy0, cx1 - cx0)), lab[cy0:cy1, cx0:cx1], range(1, n + 1))
-    if overlap.max() < 0.05 * (cy1 - cy0) * (cx1 - cx0): return None
+    if overlap.max() < 0.05 * (cy1 - cy0) * (cx1 - cx0):
+        return None
     return ndi.binary_fill_holes(lab == 1 + int(np.argmax(overlap)))
 
 
@@ -123,8 +127,10 @@ def top_eyes(crop, visor):
     못 찾을 때 쓴다. 멀리 떨어진 주황(11번 엄마 얼굴판에 비친 아들 눈)은 남기지 않는다."""
     warm = warm_of(crop, visor)
     lab, n = ndi.label(warm)
-    if not n: return np.zeros(visor.shape, bool)
-    sizes = ndi.sum(warm, lab, range(1, n + 1)); order = np.argsort(-sizes)
+    if not n:
+        return np.zeros(visor.shape, bool)
+    sizes = ndi.sum(warm, lab, range(1, n + 1))
+    order = np.argsort(-sizes)
     keep = [1 + j for j in order[:2] if sizes[j] >= MIN_EYE * sizes[order[0]]]
     main = np.isin(lab, keep)
     near = ndi.binary_dilation(main, iterations=EYE_GLOW)
@@ -139,8 +145,10 @@ def track_boxes(files, regions, faces):
     boxes = [[int(round(c * s)) for c in regions[f]['face']] for f in faces]
     prev = None
     for f in files:
-        rgb = np.asarray(Image.open(f).convert('RGB')); g = gate.gray(rgb)
-        if prev is not None: boxes = [gate.track(prev, g, b) for b in boxes]
+        rgb = np.asarray(Image.open(f).convert('RGB'))
+        g = gate.gray(rgb)
+        if prev is not None:
+            boxes = [gate.track(prev, g, b) for b in boxes]
         prev = g
         yield rgb, [(fi, list(b), s) for fi, b in zip(faces, boxes)]
 
@@ -154,7 +162,9 @@ def art_ref(fi, scale):
         big, core = gate.expand(box, art.shape)
         crop = art[big[1]:big[3], big[0]:big[2]]
         m = visor_of(crop, core)
-        e = top_eyes(crop, m); lab, n = ndi.label(e); sizes = ndi.sum(e, lab, range(1, n + 1))
+        e = top_eyes(crop, m)
+        lab, n = ndi.label(e)
+        sizes = ndi.sum(e, lab, range(1, n + 1))
         m = ndi.binary_fill_holes(m | (ndi.binary_dilation(e, iterations=EYE_GLOW) & gate.hull_mask(m)))   # 가장자리에 닿은 눈도 얼굴판이다(plate_of와 같은 기준)
         cents = ndi.center_of_mass(e, lab, [1 + int(j) for j in np.argsort(-sizes)[:2]])
         cy, cx = ndi.center_of_mass(m)
@@ -165,7 +175,8 @@ def art_ref(fi, scale):
 
 
 def mat(p):
-    th = math.radians(p[0]); c, s = math.cos(th), math.sin(th)
+    th = math.radians(p[0])
+    c, s = math.cos(th), math.sin(th)
     return np.array([[c, -s], [s, c]]) @ np.diag([p[1], p[2]])
 
 
@@ -181,7 +192,10 @@ def inv(p, ref, pts):
 def render(p, ref, shape, org, step=1):
     """맞춘 원화 얼굴판을 잘라낸 곳(왼쪽 위 org) 크기로 그린다. step배로 줄여 그릴 수 있다(맞출 때 빠르게)."""
     a, b, c2, d = np.linalg.inv(mat(p)).ravel()
-    bx0, by0 = org; tx, ty = p[3], p[4]; cax, cay = ref['c']; ax0, ay0 = ref['org']
+    bx0, by0 = org
+    tx, ty = p[3], p[4]
+    cax, cay = ref['c']
+    ax0, ay0 = ref['org']
     matrix = np.array([[d, c2], [b, a]]) * step
     off = [c2 * (bx0 - tx) + d * (by0 - ty) + cay - ay0, a * (bx0 - tx) + b * (by0 - ty) + cax - ax0]
     return ndi.affine_transform(ref['mask'], matrix, offset=off, output_shape=shape, order=0) > 0
@@ -192,20 +206,27 @@ def fit(raw, org, ref, p0):
     보폭을 줄인다. 반으로 줄인 그림에서 잰다."""
     ds = raw[::2, ::2]
     def iou(p):
-        t = render(p, ref, ds.shape, org, 2); u = (t | ds).sum()
+        t = render(p, ref, ds.shape, org, 2)
+        u = (t | ds).sum()
         return (t & ds).sum() / u if u else 0.0
-    p = list(p0); best = iou(p)
+    p = list(p0)
+    best = iou(p)
     steps, mins = [3.0, 0.06, 0.04, 3.0, 3.0], [0.25, 0.005, 0.004, 0.25, 0.25]
     for _ in range(120):
         moved = False
         for k in range(5):
             for sgn in (1, -1):
-                q = p.copy(); q[k] += sgn * steps[k]
-                if k < 3: q[k] = min(max(q[k], FIT_LIMITS[k][0]), FIT_LIMITS[k][1])
+                q = p.copy()
+                q[k] += sgn * steps[k]
+                if k < 3:
+                    q[k] = min(max(q[k], FIT_LIMITS[k][0]), FIT_LIMITS[k][1])
                 v = iou(q)
-                if v > best + 1e-4: p, best, moved = q, v, True; break
+                if v > best + 1e-4:
+                    p, best, moved = q, v, True
+                    break
         if not moved:
-            if all(s <= m for s, m in zip(steps, mins)): break
+            if all(s <= m for s, m in zip(steps, mins)):
+                break
             steps = [max(s / 2, m) for s, m in zip(steps, mins)]
     return p, best
 
@@ -250,7 +271,8 @@ def eye_hull(crop, visor, centers, h, raw):
     warm = warm_of(crop, visor)
     lab, n = ndi.label(warm)
     out = np.zeros(visor.shape, bool)
-    if not n: return out
+    if not n:
+        return out
     cents = ndi.center_of_mass(warm, lab, range(1, n + 1))
     # 얼굴판 볼록 다각형 밖에 절반 넘게 있는 주황(머리 옆 금색 귀 고리 등)은 눈이 아니다 — 눈 가까이에 있으면 눈 무리에 들어가 가장 큰
     # 덩어리가 되어, 눈 감을 때의 작은 점들이 «작은 조각»으로 빠져 지워졌다(03번 15·102번 실측)
@@ -259,18 +281,24 @@ def eye_hull(crop, visor, centers, h, raw):
     inside = ndi.sum(gate.hull_mask(raw), lab, range(1, n + 1)) / np.maximum(ndi.sum(warm, lab, range(1, n + 1)), 1)
     groups = [[] for _ in centers]
     for j, (cy, cx) in enumerate(cents, 1):
-        if inside[j - 1] < 0.5: continue
-        d = [math.hypot(cx - ax, cy - ay) for ax, ay in centers]; k = int(np.argmin(d))
-        if d[k] <= EYE_NEAR * h: groups[k].append(j)
+        if inside[j - 1] < 0.5:
+            continue
+        d = [math.hypot(cx - ax, cy - ay) for ax, ay in centers]
+        k = int(np.argmin(d))
+        if d[k] <= EYE_NEAR * h:
+            groups[k].append(j)
     if not any(groups):
-        e = top_eyes(crop, visor); l2, n2 = ndi.label(e)
-        for j in range(1, n2 + 1): out |= gate.hull_mask(l2 == j)
+        e = top_eyes(crop, visor)
+        l2, n2 = ndi.label(e)
+        for j in range(1, n2 + 1):
+            out |= gate.hull_mask(l2 == j)
         return out
     # 눈마다 가장 큰 덩어리의 0.15배(최소 4화소) 이상인 덩어리만 감싼다 — 입 가장자리에 비친 주황 몇 화소까지 눈에 묶이면 볼록
     # 다각형이 입까지 넓어져 흰 입이 «남기는 곳»에 들었다(07번 58번 실측). 눈 감을 때 갈라진 점 둘은 크기가 비슷해 함께 남는다
     sizes = ndi.sum(warm, lab, range(1, n + 1))
     for g in groups:
-        if not g: continue
+        if not g:
+            continue
         big = max(sizes[j - 1] for j in g)
         g = [j for j in g if sizes[j - 1] >= max(4, 0.15 * big)]
         out |= gate.hull_mask(np.isin(lab, g))
@@ -281,17 +309,23 @@ def follow(files, faces, inject=None):
     """1차: 프레임마다 원화 얼굴판을 맞추고 눈 모양(원화 좌표)을 모은다."""
     track, prev = {}, {}
     for i, (rgb, items) in enumerate(track_boxes(files, REGIONS, faces), 1):
-        if inject: rgb = inject(i, rgb, items)
+        if inject:
+            rgb = inject(i, rgb, items)
         for fi, b, sc in items:
             ref = art_ref(fi, sc)
-            big, core = gate.expand(b, rgb.shape); crop = rgb[big[1]:big[3], big[0]:big[2]]; org = (big[0], big[1])
+            big, core = gate.expand(b, rgb.shape)
+            crop = rgb[big[1]:big[3], big[0]:big[2]]
+            org = (big[0], big[1])
             if fi in prev:
-                p0 = list(prev[fi][0]); p0[3] += b[0] - prev[fi][1][0]; p0[4] += b[1] - prev[fi][1][1]
+                p0 = list(prev[fi][0])
+                p0[3] += b[0] - prev[fi][1][0]
+                p0[4] += b[1] - prev[fi][1][1]
             else:
                 p0 = [0.0, 1.0, 1.0, ref['c'][0] + b[0] - ref['box'][0], ref['c'][1] + b[1] - ref['box'][1]]
             raw = visor_of(crop, core)
             if raw is None:
-                prev[fi] = (p0, b); continue
+                prev[fi] = (p0, b)
+                continue
             p, score = fit(raw, org, ref, p0)
             prev[fi] = (p if score >= FIT_MIN else p0, b)
             rec = {'p': p, 'iou': score, 'eyes': np.zeros((0, 2))}
@@ -309,7 +343,8 @@ def window_keep(track, i, fi, p, ref, shape, org, win=BLINK_WIN):
     m = np.zeros(shape, bool)
     for s in range(i - win, i + win + 1):
         rec = track.get((s, fi))
-        if rec is None or not len(rec['eyes']): continue
+        if rec is None or not len(rec['eyes']):
+            continue
         q = np.rint(fwd(p, ref, rec['eyes']) - org).astype(int)
         ok = (q[:, 0] >= 0) & (q[:, 0] < shape[1]) & (q[:, 1] >= 0) & (q[:, 1] < shape[0])
         m[q[ok, 1], q[ok, 0]] = True
@@ -320,7 +355,8 @@ def zones(crop, org, core, ref, p, keep_hull, zone, cur_hull):
     """keep_hull = 앞뒤 프레임 눈 모양을 합친 것, cur_hull = 이 프레임의 눈 모양.
     반환: 얼굴판, 칠하는 곳, 남기는 곳, 가린 소품 둘레, 입 자리, 옆얼굴인지"""
     raw = visor_of(crop, core)
-    if raw is None: return None
+    if raw is None:
+        return None
     placed = render(p, ref, raw.shape, org)
     h = core[3] - core[1]
     mouth = fwd(p, ref, ref['mouth'])[0] - org
@@ -338,29 +374,36 @@ def zones(crop, org, core, ref, p, keep_hull, zone, cur_hull):
     keep = ndi.binary_dilation(keep_hull, iterations=EYE_GLOW) if keep_hull.any() else keep_hull
     # 앞뒤 프레임 눈 모양은 이 프레임 눈 가까이(얼굴 높이의 0.15배 — 눈 감을 때 드러나는 껍질 크기)까지만 쓴다. 고개를 빨리 돌리는 동안에는
     # 앞뒤 프레임의 눈이 얼굴판 곳곳으로 번져 칠할 곳이 거의 남지 않았다(07번 58번: 칠하는 곳 4098화소 중 3566화소가 «남기는 곳»)
-    if cur_hull.any(): keep &= ndi.binary_dilation(cur_hull, structure=disk(max(1, int(0.15 * h))))
+    if cur_hull.any():
+        keep &= ndi.binary_dilation(cur_hull, structure=disk(max(1, int(0.15 * h))))
     # 입 자리(mouth_area)에서는 앞뒤 프레임 눈 모양을 쓰지 않는다 — 이 프레임의 눈(둘레 EYE_GLOW)만 남긴다. 고개를 돌리는 동안 앞뒤 눈
     # 모양이 입 자리를 덮어 미소선이 «남기는 곳»에 들었다(07번 118·120번)
     keep &= ~mouth_area(keep.shape, mouth, h, p) | (ndi.binary_dilation(cur_hull, iterations=EYE_GLOW) if cur_hull.any() else cur_hull)
     # 앞뒤 프레임 눈 모양을 합친 «남기는 곳»에 이 프레임의 흰 입끝이 걸리면 그것은 남기지 않는다(07번 52번: 오른눈 옆 흰 입끝이 남음).
     # 이 프레임의 눈 둘레(3화소)는 눈 가운데 흰빛이라 그대로 둔다
-    c = crop.astype(np.int32); vv = c.max(2); sat = (vv - c.min(2)) / np.maximum(vv, 1)
+    c = crop.astype(np.int32)
+    vv = c.max(2)
+    sat = (vv - c.min(2)) / np.maximum(vv, 1)
     # 흰 입의 옅은 가장자리(밝기 100 이상)까지 — 150 이상만 빼면 입 끝 둘레의 회색 점이 남았다(07번 56·58번 실측)
     # 주황 빛 둘레(3화소)에 붙은 흰 것은 눈 점의 흰 심이다 — 이 프레임 눈 모양에서 빠진 눈 점까지 «흰 입 끝»으로 보고 지웠다(03번 12·102·138번)
     stray = keep & ~ndi.binary_dilation(cur_hull, iterations=3) & (vv >= 100) & (sat < 0.35) & ~ndi.binary_dilation(warm_of(crop, visor), iterations=3)
-    if stray.any(): keep = keep & ~ndi.binary_dilation(stray, iterations=2)
+    if stray.any():
+        keep = keep & ~ndi.binary_dilation(stray, iterations=2)
     # 이 프레임의 눈 모양 추적에서 빠진 눈 점이 있어도 지우지 않게, 원화 눈 자리 가까이(얼굴 높이의 0.45배)의 얼굴판 안 주황 덩어리
     # (6화소 이상)는 둘레 3화소와 함께 늘 남긴다 — 고개를 돌린 채 눈 감을 때 안쪽 점이 빠져 가운데가 검게 칠해졌다(03번 12·102번)
-    warm = warm_of(crop, visor); wl2, wn2 = ndi.label(warm)
+    warm = warm_of(crop, visor)
+    wl2, wn2 = ndi.label(warm)
     if wn2:
         centers = fwd(p, ref, ref['eyes']) - org
         hull_raw = gate.hull_mask(raw & ndi.binary_dilation(placed, iterations=2))
-        sz = ndi.sum(warm, wl2, range(1, wn2 + 1)); ins = ndi.sum(hull_raw, wl2, range(1, wn2 + 1)) / np.maximum(sz, 1)
+        sz = ndi.sum(warm, wl2, range(1, wn2 + 1))
+        ins = ndi.sum(hull_raw, wl2, range(1, wn2 + 1)) / np.maximum(sz, 1)
         cs = ndi.center_of_mass(warm, wl2, range(1, wn2 + 1))
         ok = [j for j, (cy, cx) in enumerate(cs, 1) if sz[j - 1] >= 6 and ins[j - 1] >= 0.5
               and min(math.hypot(cx - ax, cy - ay) for ax, ay in centers) <= 0.45 * h]
         if ok:
-            okm = np.isin(wl2, ok); keep = keep | ndi.binary_dilation(okm, iterations=3)
+            okm = np.isin(wl2, ok)
+            keep = keep | ndi.binary_dilation(okm, iterations=3)
         # 눈을 감을 때의 눈 점은 거의 흰 덩어리이고 주황은 가장자리에 1~3화소짜리로 흩어져 있어 위 덩어리로 잡히지 않는다(03번 12번:
         # 145화소 흰 덩어리의 심이 검게 칠해졌다). 원화 눈 자리 가까이(0.45배)에서 둘레의 20% 이상이 주황에 2화소 안으로 닿은
         # 작은(얼굴 높이 제곱의 0.02배 이하) 밝은 덩어리는 눈 점으로 남긴다. 흰 입은 주황에 거의 닿지 않아 남지 않는다
@@ -368,14 +411,20 @@ def zones(crop, org, core, ref, p, keep_hull, zone, cur_hull):
         near_w = ndi.binary_dilation(warm, iterations=2)
         for j, sl in enumerate(ndi.find_objects(bl), 1):
             m = bl[sl] == j
-            if m.sum() > 0.02 * h * h: continue
+            if m.sum() > 0.02 * h * h:
+                continue
             per = m & ~ndi.binary_erosion(m)
-            if (per & near_w[sl]).sum() < 0.2 * per.sum(): continue
+            if (per & near_w[sl]).sum() < 0.2 * per.sum():
+                continue
             cy, cx = ndi.center_of_mass(m)
-            if min(math.hypot(cx + sl[1].start - ax, cy + sl[0].start - ay) for ax, ay in centers) > 0.45 * h: continue
-            mm = np.zeros(keep.shape, bool); mm[sl] = m; keep |= ndi.binary_dilation(mm, iterations=2)
+            if min(math.hypot(cx + sl[1].start - ax, cy + sl[0].start - ay) for ax, ay in centers) > 0.45 * h:
+                continue
+            mm = np.zeros(keep.shape, bool)
+            mm[sl] = m
+            keep |= ndi.binary_dilation(mm, iterations=2)
     # 얼굴 앞을 지나는 큰 흰 물체(슬레이트 흰 줄 등)는 칠하지 않는다 — 열림이 흰 줄을 지워 가장자리가 깎였다(03번 113번)
-    v = crop.max(2).astype(np.int32); r, b = crop[..., 0].astype(np.int32), crop[..., 2].astype(np.int32)
+    v = crop.max(2).astype(np.int32)
+    r, b = crop[..., 0].astype(np.int32), crop[..., 2].astype(np.int32)
     white = (v >= 140) & ~((r > 170) & (r - b > 60))
     wl, _ = ndi.label(white)
     big_white = np.zeros(white.shape, bool)
@@ -389,9 +438,12 @@ def zones(crop, org, core, ref, p, keep_hull, zone, cur_hull):
     into = ndi.binary_erosion(gate.hull_mask(visor), iterations=3)
     for j, sl in enumerate(ndi.find_objects(wl), 1):
         m = wl[sl] == j
-        if 2 * thickness(m) < 0.05 * h: continue
-        if not (m & ~inner[sl]).any(): continue
-        if not (m & into[sl]).any(): continue
+        if 2 * thickness(m) < 0.05 * h:
+            continue
+        if not (m & ~inner[sl]).any():
+            continue
+        if not (m & into[sl]).any():
+            continue
         big_white[sl] |= m
     # 흰 줄뿐 아니라 회색·검은 줄을 포함한 소품 전체(어둡지 않은 덩어리)가 얼굴판 볼록 다각형 안으로 깊이(6화소 안쪽에 얼굴 높이 제곱의
     # PROP_AREA배 이상) 들어오면 소품이다 — 입 자리 둘레를 볼록 다각형까지 얼굴판으로 넓히자 슬레이트 회색 면이 칠하는 곳에 들었다
@@ -400,7 +452,8 @@ def zones(crop, org, core, ref, p, keep_hull, zone, cur_hull):
     nl, _ = ndi.label((v >= gate.DARK) & ~((r > 170) & (r - b > 60)))
     for j, sl in enumerate(ndi.find_objects(nl), 1):
         m = nl[sl] == j
-        if (m & deep[sl]).sum() >= PROP_AREA * h * h and (m & ~inner[sl]).any(): big_white[sl] |= m
+        if (m & deep[sl]).sum() >= PROP_AREA * h * h and (m & ~inner[sl]).any():
+            big_white[sl] |= m
     # 얼굴판 밖에서 들어와 얼굴판 가장자리로부터 얼굴 높이의 PROP_DEPTH배 넘게 깊이 들어온 밝은 덩어리(회색 슬레이트 면 등)도 소품이다 —
     # 크기·두께만 보면 흰 줄 사이 회색 면이 빠졌다(03번 110·133번). 옆얼굴에서 가장자리에 걸친 입 끝은 이만큼 깊지 않다
     depth = ndi.distance_transform_edt(visor)
@@ -408,17 +461,21 @@ def zones(crop, org, core, ref, p, keep_hull, zone, cur_hull):
     ll, _ = ndi.label((v >= BRIGHT_V) & ~((r > 170) & (r - b > 60)) & ~big_white)
     for j, sl in enumerate(ndi.find_objects(ll), 1):
         m = ll[sl] == j
-        if (m & ~hv[sl]).any() and (depth[sl][m].max() if m.any() else 0) >= PROP_DEPTH * h: big_white[sl] |= m
+        if (m & ~hv[sl]).any() and (depth[sl][m].max() if m.any() else 0) >= PROP_DEPTH * h:
+            big_white[sl] |= m
     # 얼굴판 구멍으로 메워진 밝은 덩어리 중 소품인 것: 크림색(손가락·손 — 흰 입은 무채색)이거나, 입 자리 타원 밖에 무게중심이 있는
     # 크고 두꺼운 것(슬레이트 흰 칸). 칠하면 소품이 얼굴판 색으로 깎였다(03번 110·113번 실측: 눈 옆 슬레이트 칸이 대각선으로 잘림)
     ml = mouth_area(visor.shape, mouth, h, p)
     pl, _ = ndi.label((v >= 140) & ~((r > 170) & (r - b > 60)) & visor & ~big_white)
     for j, sl in enumerate(ndi.find_objects(pl), 1):
         m = pl[sl] == j
-        if m.sum() < 12: continue
+        if m.sum() < 12:
+            continue
         cream = np.median((r[sl] - b[sl])[m]) >= 18
-        cy, cx = ndi.center_of_mass(m); cy, cx = int(cy) + sl[0].start, int(cx) + sl[1].start
-        if cream or (not ml[cy, cx] and m.sum() >= 0.01 * h * h and 2 * thickness(m) >= 0.05 * h): big_white[sl] |= m
+        cy, cx = ndi.center_of_mass(m)
+        cy, cx = int(cy) + sl[0].start, int(cx) + sl[1].start
+        if cream or (not ml[cy, cx] and m.sum() >= 0.01 * h * h and 2 * thickness(m) >= 0.05 * h):
+            big_white[sl] |= m
     paint &= ~ndi.binary_dilation(big_white, iterations=7)   # 흰 줄 둘레의 가는 윤기(슬레이트 윗면 모서리)까지 — 3화소면 깎였다(03번 129번)
     # 얼굴판을 가린 소품(검사에서만 쓴다): 원화 모양 안인데 얼굴판이 아닌 두꺼운 덩어리
     gap = placed & ~visor
@@ -426,11 +483,13 @@ def zones(crop, org, core, ref, p, keep_hull, zone, cur_hull):
     occ = np.zeros(gap.shape, bool)
     for j, sl in enumerate(ndi.find_objects(gl), 1):
         m = gl[sl] == j
-        if 2 * thickness(m) >= OCC_THICK * h: occ[sl] |= m
+        if 2 * thickness(m) >= OCC_THICK * h:
+            occ[sl] |= m
     occ = ndi.binary_dilation(occ, iterations=OCC_BAND) if occ.any() else occ
     # 얼굴판 앞에 든 소품·손(큰 흰 덩어리 — 손가락 마디, 슬레이트 흰 줄)의 둘레도 가림으로 본다. 칠하지 않는 7화소 밖의 검은 손가락
     # 사이 틈이 «어두운 선»으로 걸렸다(03번 115~138번 실측)
-    if big_white.any(): occ |= ndi.binary_dilation(big_white, iterations=7 + OCC_BAND)
+    if big_white.any():
+        occ |= ndi.binary_dilation(big_white, iterations=7 + OCC_BAND)
     return visor, paint, keep, occ, mouth, p[1] < NARROW
 
 
@@ -449,8 +508,10 @@ def thin_dark(mask, mouth_xy, h):
     for j, sl in enumerate(ndi.find_objects(lab), 1):
         m = lab[sl] == j
         cy, cx = ndi.center_of_mass(m)
-        if np.hypot(cy + sl[0].start - mouth_xy[1], cx + sl[1].start - mouth_xy[0]) > 0.3 * h: continue
-        if 2 * thickness(m) > 0.15 * h: continue
+        if np.hypot(cy + sl[0].start - mouth_xy[1], cx + sl[1].start - mouth_xy[0]) > 0.3 * h:
+            continue
+        if 2 * thickness(m) > 0.15 * h:
+            continue
         out[sl] |= m
     return out
 
@@ -459,7 +520,8 @@ def opened_of(crop, visor, h, narrow=False):
     """얼굴판의 매끈한 바탕(열림). 얼굴판 밖(크림색 얼굴·테두리)이 섞이지 않게 얼굴판 화소로 채운 뒤 연다."""
     work = extend_visor(crop.astype(np.float64), visor)
     k = max(5, int(SIZE * h) | 1)
-    if narrow: k = min(k, max(5, int(thickness(visor)) | 1))   # 좁은 옆얼굴은 얼굴판 폭의 절반까지만
+    if narrow:
+        k = min(k, max(5, int(thickness(visor)) | 1))   # 좁은 옆얼굴은 얼굴판 폭의 절반까지만
     return work, k, np.stack([ndi.grey_opening(work[..., c], size=(k, k)) for c in range(3)], -1)
 
 
@@ -469,11 +531,13 @@ def rim_gloss(crop, visor, h, opened):
     톱니처럼 검게 먹혔다(03번 74~96번 실측: 슬레이트가 지나갈 때 고개를 숙여 입 자리가 아래 가장자리로 내려옴). 가장자리에 닿은
     흰 입 끝은 안쪽으로 이어져 이 띠보다 깊으므로 여기 들지 않고 그대로 칠한다(07번 60번)."""
     br = visor & ((crop.max(2).astype(np.float64) - opened.max(2)) >= MARK_BRIGHT)
-    depth = ndi.distance_transform_edt(visor); lab, _ = ndi.label(br)
+    depth = ndi.distance_transform_edt(visor)
+    lab, _ = ndi.label(br)
     out = np.zeros(br.shape, bool)
     for j, sl in enumerate(ndi.find_objects(lab), 1):
         m = lab[sl] == j
-        if depth[sl][m].max() <= RIM_GLOSS * h: out[sl] |= m
+        if depth[sl][m].max() <= RIM_GLOSS * h:
+            out[sl] |= m
     return out
 
 
@@ -503,17 +567,21 @@ def repaint(crop, visor, paint, keep, h, keep_smile, mouth_xy, narrow=False, sha
     # 어두운 입 모양 그림자로 남았다(07번 58번 실측: 둘레 13~25인데 3~10으로 칠함)
     marks = ((crop.max(2).astype(np.float64) - opened.max(2)) >= MARK_BRIGHT) | darkhole
     target = paint & ~keep & ndi.binary_dilation(marks, iterations=2)
-    if not keep_smile: target |= paint & ndi.binary_dilation(late, iterations=2) & ~eye_now
+    if not keep_smile:
+        target |= paint & ndi.binary_dilation(late, iterations=2) & ~eye_now
     if shape is not None and not narrow and not keep_smile:
-        th, sx, sy = shape; c, s_ = math.cos(math.radians(th)), math.sin(math.radians(th))
-        yy, xx = np.mgrid[:crop.shape[0], :crop.shape[1]]; dx, dy = xx - mouth_xy[0], yy - mouth_xy[1]
+        th, sx, sy = shape
+        c, s_ = math.cos(math.radians(th)), math.sin(math.radians(th))
+        yy, xx = np.mgrid[:crop.shape[0], :crop.shape[1]]
+        dx, dy = xx - mouth_xy[0], yy - mouth_xy[1]
         u, w = c * dx + s_ * dy, -s_ * dx + c * dy
         target |= paint & ~keep & ((u / (MOUTH_CORE[0] * h * sx)) ** 2 + (w / (MOUTH_CORE[1] * h * sy)) ** 2 <= 1)
     if narrow:   # 옆얼굴은 입 자리 둘레(얼굴 높이의 0.3배)만 — 좁은 얼굴판 위쪽 윤기까지 자국으로 보고 칠해 얼룩이 생겼다(07번 64~70번)
         yy, xx = np.mgrid[:crop.shape[0], :crop.shape[1]]
         target &= np.hypot(yy - mouth_xy[1], xx - mouth_xy[0]) <= 0.3 * h
     target &= ~ndi.binary_dilation(rim_gloss(crop, visor, h, opened), iterations=1)   # 테두리 윤기는 칠하지 않는다
-    if not target.any(): return crop.copy()
+    if not target.any():
+        return crop.copy()
     # 보간의 경계는 얼굴판 화소 중 눈빛(주황)만 뺀다 — «남기는 곳» 전체를 빼면 둘레가 모두 남기는 곳인 입은 경계가 없어 메워지지 않았다
     # 눈 점의 흰 심(채도가 낮아 주황으로 안 잡힘)도 뺀다 — 경계에 넣으면 그 밝기가 메운 곳으로 번져 눈 옆에 흰 얼룩이 생겼다(03번 12번)
     eye_light = ndi.binary_dilation(warm_of(crop, visor) | (keep & (crop.max(2) >= 100)), iterations=2)
@@ -535,34 +603,44 @@ def enclosed_marks(crop, visor, keep, mouth_xy, h, p):
     슬레이트 흰 칸은 둘레가 검정이라 이 기준을 넘었다(03번 111·113번) — 흰 덩어리는 볼록 다각형 가장자리 3화소에도 닿지 않아야 한다
     (이는 입 속 깊이 있고, 슬레이트는 얼굴 밖에서 들어와 가장자리를 지난다)."""
     hull = gate.hull_mask(visor)
-    a = crop.astype(np.int32); r, g, b = a[..., 0], a[..., 1], a[..., 2]; v = a.max(2)
+    a = crop.astype(np.int32)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    v = a.max(2)
     warm = warm_of(crop, visor)
     near_eye = ndi.binary_dilation(warm | keep, iterations=3)
     glow = ndi.binary_dilation(warm | keep, iterations=2)
     near_mouth = ndi.binary_dilation(mouth_area(crop.shape[:2], mouth_xy, h, p), iterations=max(2, int(0.15 * h)))
     inside = ndi.binary_erosion(hull, iterations=3)
-    red_out = np.zeros(visor.shape, bool); white_out = np.zeros(visor.shape, bool)
+    red_out = np.zeros(visor.shape, bool)
+    white_out = np.zeros(visor.shape, bool)
     lab, _ = ndi.label((r > 90) & (g < 60) & (r - b > 50))
     for j, sl in enumerate(ndi.find_objects(lab), 1):
         m = lab[sl] == j
-        if m.sum() < 15 or (m & glow[sl]).any() or not (m & near_mouth[sl]).any(): continue
-        if (m & hull[sl]).sum() < 0.4 * m.sum(): continue
+        if m.sum() < 15 or (m & glow[sl]).any() or not (m & near_mouth[sl]).any():
+            continue
+        if (m & hull[sl]).sum() < 0.4 * m.sum():
+            continue
         red_out[sl] |= m
     lab, _ = ndi.label((a.min(2) >= 190) & ~near_eye)
     for j, sl in enumerate(ndi.find_objects(lab), 1):
         m = lab[sl] == j
-        if m.sum() < 15 or (m & ~inside[sl]).any() or not (m & near_mouth[sl]).any(): continue
-        mm = np.zeros(visor.shape, bool); mm[sl] = m
+        if m.sum() < 15 or (m & ~inside[sl]).any() or not (m & near_mouth[sl]).any():
+            continue
+        mm = np.zeros(visor.shape, bool)
+        mm[sl] = m
         ring = ndi.binary_dilation(mm, iterations=6) & ~ndi.binary_dilation(mm, iterations=1)
-        if (ring & (v < 70)).sum() < 0.9 * ring.sum(): continue
+        if (ring & (v < 70)).sum() < 0.9 * ring.sum():
+            continue
         white_out |= mm
     return red_out, white_out
 
 
 def mouth_area(shape, mouth_xy, h, p):
     """입 자리 = 맞춘 기울기·배율의 MOUTH_CORE 타원. 옆얼굴(가로 배율 NARROW 미만)은 얼굴 높이 0.3배 원."""
-    yy, xx = np.mgrid[:shape[0], :shape[1]]; dx, dy = xx - mouth_xy[0], yy - mouth_xy[1]
-    if p[1] < NARROW: return np.hypot(dx, dy) <= 0.3 * h
+    yy, xx = np.mgrid[:shape[0], :shape[1]]
+    dx, dy = xx - mouth_xy[0], yy - mouth_xy[1]
+    if p[1] < NARROW:
+        return np.hypot(dx, dy) <= 0.3 * h
     c, s_ = math.cos(math.radians(p[0])), math.sin(math.radians(p[0]))
     u, w = c * dx + s_ * dy, -s_ * dx + c * dy
     return (u / (MOUTH_CORE[0] * h * p[1])) ** 2 + (w / (MOUTH_CORE[1] * h * p[2])) ** 2 <= 1
@@ -577,10 +655,12 @@ def check_frame(crop, visor, paint, keep, occ, h, keep_smile, mouth_xy, p):
     bright = paint & ~keep & (v - local >= BRIGHT_C) & (v >= BRIGHT_V)
     # 얼굴판 아래 가장자리의 윤기(크림색 테두리가 비친 띠)는 원화에도 있는 것이다 — 가장자리에서 얼굴 높이의 RIM_GLOSS배 안에만 있는
     # 얇은 밝은 덩어리는 입으로 세지 않는다(03번 15·80·100번 실측: 아래 가장자리 띠가 «밝은 것»으로 잡혔다)
-    dv = ndi.distance_transform_edt(visor); bl, bn = ndi.label(bright)
+    dv = ndi.distance_transform_edt(visor)
+    bl, bn = ndi.label(bright)
     for j, sl in enumerate(ndi.find_objects(bl), 1):
         m = bl[sl] == j
-        if dv[sl][m].max() <= RIM_GLOSS * h: bright[sl] &= ~m
+        if dv[sl][m].max() <= RIM_GLOSS * h:
+            bright[sl] &= ~m
     dark = np.zeros(bright.shape, bool)
     if not keep_smile:
         k = max(5, int(DARK_K * h) | 1)
@@ -594,7 +674,8 @@ def check_frame(crop, visor, paint, keep, occ, h, keep_smile, mouth_xy, p):
 
 
 def frames_spec(spec, n):
-    if not spec: return set(range(1, n + 1))
+    if not spec:
+        return set(range(1, n + 1))
     return {x for part in spec.split(',') for x in range(int(part.split('-')[0]), int(part.split('-')[-1]) + 1)}
 
 
@@ -604,17 +685,25 @@ def scan(files, faces, zone, keep_smile, inject=None):
     res = {'mouth': [], 'occluded': [], 'misfit': [], 'paint': {}, 'warm': {}, 'gloss': {}, 'outline': []}
     masks = {}
     for i, (rgb, items) in enumerate(track_boxes(files, REGIONS, faces), 1):
-        if inject: rgb = inject(i, rgb, items)
-        paint_all = np.zeros(rgb.shape[:2], bool); gloss_all = np.zeros(rgb.shape[:2], bool); warm_n = 0
+        if inject:
+            rgb = inject(i, rgb, items)
+        paint_all = np.zeros(rgb.shape[:2], bool)
+        gloss_all = np.zeros(rgb.shape[:2], bool)
+        warm_n = 0
         for fi, b, sc in items:
-            rec = track.get((i, fi)); ref = art_ref(fi, sc)
-            big, core = gate.expand(b, rgb.shape); crop = rgb[big[1]:big[3], big[0]:big[2]]; org = (big[0], big[1])
+            rec = track.get((i, fi))
+            ref = art_ref(fi, sc)
+            big, core = gate.expand(b, rgb.shape)
+            crop = rgb[big[1]:big[3], big[0]:big[2]]
+            org = (big[0], big[1])
             if rec is None or rec['iou'] < FIT_MIN:
-                res['misfit'].append({'frame': i, 'face': fi + 1, 'iou': round(rec['iou'], 2) if rec else 0}); continue
+                res['misfit'].append({'frame': i, 'face': fi + 1, 'iou': round(rec['iou'], 2) if rec else 0})
+                continue
             z = zones(crop, org, core, ref, rec['p'], window_keep(track, i, fi, rec['p'], ref, crop.shape[:2], org), zone,
                       window_keep(track, i, fi, rec['p'], ref, crop.shape[:2], org, 0))
             if z is None:
-                res['misfit'].append({'frame': i, 'face': fi + 1, 'iou': 0}); continue
+                res['misfit'].append({'frame': i, 'face': fi + 1, 'iou': 0})
+                continue
             visor, paint, keep, occ, mouth, narrow = z
             h = core[3] - core[1]
             gloss_all[big[1]:big[3], big[0]:big[2]] |= rim_gloss(crop, visor, h, opened_of(crop, visor, h, narrow)[2])
@@ -624,16 +713,20 @@ def scan(files, faces, zone, keep_smile, inject=None):
             nr, nw = int(er.sum()), int(ew.sum())
             if nb >= BRIGHT_N or nd >= DARK_N or nr >= BRIGHT_N or nw >= BRIGHT_N:
                 res['mouth'].append({'frame': i, 'face': fi + 1, 'bright': nb, 'dark': nd, 'red': nr, 'white': nw})
-            elif ob >= BRIGHT_N or od >= DARK_N: res['occluded'].append({'frame': i, 'face': fi + 1, 'bright': ob, 'dark': od})
+            elif ob >= BRIGHT_N or od >= DARK_N:
+                res['occluded'].append({'frame': i, 'face': fi + 1, 'bright': ob, 'dark': od})
             paint_all[big[1]:big[3], big[0]:big[2]] |= paint
             warm_n += int((warm_of(crop, visor) & visor).sum())
             # ② 윤곽은 어두운 얼굴판 덩어리를 맞춘 원화 모양으로 자른 것으로 잰다 — 입 자리를 볼록 다각형까지 넓힌 칠하기용 얼굴판으로 재면
             # 옆얼굴에서 넓힌 모양이 프레임마다 달라 «무너짐»으로 잡혔다(07번 89·99·122번)
             rawv = visor_of(crop, core)
             outline_m = ndi.binary_fill_holes(rawv & ndi.binary_dilation(render(rec['p'], ref, rawv.shape, org), iterations=2)) if rawv is not None else visor
-            full = np.zeros(rgb.shape[:2], bool); full[big[1]:big[3], big[0]:big[2]] = outline_m
+            full = np.zeros(rgb.shape[:2], bool)
+            full[big[1]:big[3], big[0]:big[2]] = outline_m
             masks.setdefault(fi, []).append((i, full, b))
-        res['paint'][i] = paint_all; res['warm'][i] = warm_n; res['gloss'][i] = gloss_all
+        res['paint'][i] = paint_all
+        res['warm'][i] = warm_n
+        res['gloss'][i] = gloss_all
     # ② 윤곽: 프레임 t가 앞(t-1)과도 뒤(t+1)와도 다르면(둘 중 작은 값) 순간적으로 무너졌다 돌아온 것이다. 고개를 돌리는 움직임은
     #    앞뒤 한쪽과는 비슷해서 걸리지 않는다. 값 = 두 윤곽의 다른 넓이 ÷ 둘레(평균 몇 화소 어긋났나), 추적한 상자 이동만큼 맞춘 뒤 잰다
     def diff(m1, b1, m2, b2):
@@ -643,7 +736,8 @@ def scan(files, faces, zone, keep_smile, inject=None):
         vals = []
         for k in range(1, len(seq) - 1):
             (i0, m0, b0), (i1, m1, b1), (i2, m2, b2) = seq[k - 1], seq[k], seq[k + 1]
-            if i1 - i0 != 1 or i2 - i1 != 1: continue
+            if i1 - i0 != 1 or i2 - i1 != 1:
+                continue
             vals.append({'frame': i1, 'face': fi + 1, 'px': round(min(diff(m0, b0, m1, b1), diff(m2, b2, m1, b1)), 3)})
         med = float(np.median([o['px'] for o in vals])) if vals else 0
         res['outline'] += [o for o in vals if o['px'] > max(OUTLINE_PX, OUTLINE_X * med)]
@@ -653,8 +747,10 @@ def scan(files, faces, zone, keep_smile, inject=None):
 def runs(nums):
     out = []
     for n in sorted(set(nums)):
-        if out and n == out[-1][1] + 1: out[-1][1] = n
-        else: out.append([n, n])
+        if out and n == out[-1][1] + 1:
+            out[-1][1] = n
+        else:
+            out.append([n, n])
     return ' '.join(f'{a}~{b}번({(a - 1) / 24:.2f}~{(b - 1) / 24:.2f}초)' for a, b in out)
 
 
@@ -672,16 +768,21 @@ def run_check(files, faces, zone, keep_smile, source=None, inject=None):
         out['outline_source'] = [o for o in res['outline'] if near(o)]
         out['outline'] = [o for o in res['outline'] if not near(o)]
         for i, (fo, fs) in enumerate(zip(files, src_files), 1):
-            a = np.asarray(Image.open(fo).convert('RGB')); s = np.asarray(Image.open(fs).convert('RGB'))
-            if inject: a = inject(i, a, None)
+            a = np.asarray(Image.open(fo).convert('RGB'))
+            s = np.asarray(Image.open(fs).convert('RGB'))
+            if inject:
+                a = inject(i, a, None)
             changed = (a != s).any(2) & ~ndi.binary_dilation(src['paint'][i], iterations=2)
-            if changed.sum(): out['rim_changed'].append({'frame': i, 'px': int(changed.sum())})
+            if changed.sum():
+                out['rim_changed'].append({'frame': i, 'px': int(changed.sum())})
             # ⑤ 테두리 윤기: 보정 전 얼굴판 가장자리 윤기 화소가 어두워졌는가 — ③은 칠하는 곳 «밖»만 보고 ②는 윤곽 덩어리만 봐서, 칠하는 곳
             # 안의 테두리 빛이 톱니처럼 먹힌 것을 둘 다 놓쳤다(03번 74~96번)
             lost = src['gloss'][i] & (s.max(2).astype(np.int32) - a.max(2).astype(np.int32) >= GLOSS_DROP)
-            if lost.sum() >= GLOSS_N: out['gloss_lost'].append({'frame': i, 'px': int(lost.sum())})
+            if lost.sum() >= GLOSS_N:
+                out['gloss_lost'].append({'frame': i, 'px': int(lost.sum())})
             fitted = lambda r: not any(m['frame'] == i for m in r['misfit'])
-            if not (fitted(src) and fitted(res)): continue          # 얼굴판을 못 맞춘 프레임은 «사람 확인»으로 이미 낸다
+            if not (fitted(src) and fitted(res)):
+                continue          # 얼굴판을 못 맞춘 프레임은 «사람 확인»으로 이미 낸다
             # 눈을 거의 다 감은 프레임은 주황 화소가 몇 개뿐이라 비율만 보면 한두 화소 차이로 걸렸다(03번 139~142번) — 8화소 넘게 줄어야 한다
             if src['warm'][i] - res['warm'].get(i, 0) > max(8, EYE_LOSS * src['warm'][i]):
                 out['eye_lost'].append({'frame': i, 'before': src['warm'][i], 'after': res['warm'].get(i, 0)})
@@ -691,10 +792,18 @@ def run_check(files, faces, zone, keep_smile, source=None, inject=None):
 def main():
     global SCENE
     ap = argparse.ArgumentParser()
-    ap.add_argument('scene'); ap.add_argument('src'); ap.add_argument('out', nargs='?')
-    ap.add_argument('--frames', default=''); ap.add_argument('--faces', default=''); ap.add_argument('--zone', default='mouth', choices=['mouth', 'full'])
-    ap.add_argument('--keep-smile', action='store_true'); ap.add_argument('--compare'); ap.add_argument('--check', action='store_true')
-    ap.add_argument('--source'); ap.add_argument('--json'); ap.add_argument('--selftest', action='store_true')
+    ap.add_argument('scene')
+    ap.add_argument('src')
+    ap.add_argument('out', nargs='?')
+    ap.add_argument('--frames', default='')
+    ap.add_argument('--faces', default='')
+    ap.add_argument('--zone', default='mouth', choices=['mouth', 'full'])
+    ap.add_argument('--keep-smile', action='store_true')
+    ap.add_argument('--compare')
+    ap.add_argument('--check', action='store_true')
+    ap.add_argument('--source')
+    ap.add_argument('--json')
+    ap.add_argument('--selftest', action='store_true')
     ap.add_argument('--plate-margin', type=float, default=0.0)
     a = ap.parse_args()
     SCENE = a.scene.zfill(2)
@@ -703,12 +812,15 @@ def main():
     regions = REGIONS[:] = load_regions(SCENE)
     faces = [int(x) - 1 for x in a.faces.split(',')] if a.faces else list(range(len(regions)))
     files = sorted(glob.glob(os.path.join(a.src, '*.png')))
-    if not files: print('프레임 0장 — 대상이 없으면 통과가 아니라 실패다', file=sys.stderr); return 2
+    if not files:
+        print('프레임 0장 — 대상이 없으면 통과가 아니라 실패다', file=sys.stderr)
+        return 2
 
     if a.check or a.selftest:
         inject = None
         if a.selftest:
-            if not a.source: ap.error('--selftest는 --source(보정 전 프레임)와 함께 돌린다')
+            if not a.source:
+                ap.error('--selftest는 --source(보정 전 프레임)와 함께 돌린다')
             # 가짜 자국은 앞을 보는 프레임(원화 얼굴판과 잘 맞고 가로 배율 0.85 이상)에 그린다 — 고개를 돌린 프레임에 그리면 입 자리가
             # 얼굴판 가장자리에 걸려 «소품»으로 갈렸고(07번 10번), 상자 아래쪽에 그린 홈은 얼굴판에 닿지 않았다(07번 30번)
             pre = follow(files, faces)
@@ -719,75 +831,101 @@ def main():
                     and pre[(i, faces[0])]['p'][1] >= 0.85]
             roles = []
             for i in good:
-                if not roles or i - roles[-1] >= 8: roles.append(i)
-                if len(roles) == 5: break
-            if len(roles) < 5: print('자기검사: 앞을 보는 프레임이 다섯이 안 된다 — 이 장면으로는 자기검사를 할 수 없다', file=sys.stderr); return 2
-            ROLE = dict(zip(('white', 'dark', 'notch', 'eye', 'gloss'), roles)); boxes = {}
+                if not roles or i - roles[-1] >= 8:
+                    roles.append(i)
+                if len(roles) == 5:
+                    break
+            if len(roles) < 5:
+                print('자기검사: 앞을 보는 프레임이 다섯이 안 된다 — 이 장면으로는 자기검사를 할 수 없다', file=sys.stderr)
+                return 2
+            ROLE = dict(zip(('white', 'dark', 'notch', 'eye', 'gloss'), roles))
+            boxes = {}
             # 지운 눈은 눈이 가장 크게 뜬 프레임에 — 눈을 감는 프레임은 주황이 몇 화소뿐이라 덮어도 «눈 지워짐» 기준을 못 넘었다(03번 43번)
             far = [i for i in good if all(abs(i - j) >= 8 for j in roles[:3] + roles[4:])]
-            if far: ROLE['eye'] = roles[3] = max(far, key=lambda i: len(pre[(i, faces[0])]['eyes']))
+            if far:
+                ROLE['eye'] = roles[3] = max(far, key=lambda i: len(pre[(i, faces[0])]['eyes']))
             print('자기검사 프레임: ' + ' · '.join(f'{k} {v}번' for k, v in ROLE.items()))
             def inject(i, rgb, items):            # 흰 입·어두운 미소선·테두리 홈·지운 눈을 그린다
-                if i not in roles: return rgb
-                fi = faces[0]; rec = pre[(i, fi)]; ref = art_ref(fi, np.asarray(rgb).shape[1] / Image.open(os.path.join(gate.ART_DIR, f'{SCENE}.png')).width)
-                if items: boxes[i] = items[0][1]          # 같은 프레임은 몇 번 불려도 같은 자리에 그린다(③ 검사는 상자 없이 부른다)
-                mx, my = fwd(rec['p'], ref, ref['mouth'])[0]; b = boxes.get(i, ref['box']); h = b[3] - b[1]
+                if i not in roles:
+                    return rgb
+                fi = faces[0]
+                rec = pre[(i, fi)]
+                ref = art_ref(fi, np.asarray(rgb).shape[1] / Image.open(os.path.join(gate.ART_DIR, f'{SCENE}.png')).width)
+                if items:
+                    boxes[i] = items[0][1]          # 같은 프레임은 몇 번 불려도 같은 자리에 그린다(③ 검사는 상자 없이 부른다)
+                mx, my = fwd(rec['p'], ref, ref['mouth'])[0]
+                b = boxes.get(i, ref['box'])
+                h = b[3] - b[1]
                 # 가짜 입은 입 자리 안에서 눈·가장자리에서 가장 먼 곳에 그린다 — 원화 입 자리에 그대로 그리면 07번처럼 입이 눈 바로 옆인
                 # 장면에서 눈 둘레(남기는 곳)·가장자리와 겹쳐, 검사가 아니라 그림 자리 때문에 «놓침»이 나왔다
-                big, core = gate.expand(b, rgb.shape); cr = np.asarray(rgb)[big[1]:big[3], big[0]:big[2]]; vis0 = visor_of(cr, core)
+                big, core = gate.expand(b, rgb.shape)
+                cr = np.asarray(rgb)[big[1]:big[3], big[0]:big[2]]
+                vis0 = visor_of(cr, core)
                 if vis0 is not None and i != ROLE['dark']:   # 되돌리는 원래 입은 원래 입 자리 그대로
                     ok = mouth_area(vis0.shape, (mx - big[0], my - big[1]), h, rec['p']) & ndi.binary_erosion(vis0, iterations=max(1, int(0.12 * h)))
                     ok &= ~ndi.binary_dilation(warm_of(cr, vis0), iterations=max(1, int(0.12 * h)))
                     if ok.any():
-                        dd = ndi.distance_transform_edt(ok); yy0, xx0 = np.unravel_index(int(np.argmax(dd)), dd.shape)
+                        dd = ndi.distance_transform_edt(ok)
+                        yy0, xx0 = np.unravel_index(int(np.argmax(dd)), dd.shape)
                         mx, my = xx0 + big[0], yy0 + big[1]
-                im = Image.fromarray(rgb.copy()); d = ImageDraw.Draw(im)
-                if i == ROLE['white']: d.arc([mx - 0.12 * h, my - 0.1 * h, mx + 0.12 * h, my + 0.05 * h], 20, 160, fill=(245, 245, 245), width=4)
+                im = Image.fromarray(rgb.copy())
+                d = ImageDraw.Draw(im)
+                if i == ROLE['white']:
+                    d.arc([mx - 0.12 * h, my - 0.1 * h, mx + 0.12 * h, my + 0.05 * h], 20, 160, fill=(245, 245, 245), width=4)
                 # ⑥ 빨간 혀(04번 실측 색)는 «지운 눈» 프레임의 입 자리에 — 흰 입 프레임에 같이 그리면 얼굴판 모양이 바뀌어 흰 입이 테두리 윤기로
                 # 빠졌다(06번 13번 «놓침»). 눈을 덮는 것과 입 자리는 떨어져 있어 서로 섞이지 않는다
-                if i == ROLE['eye']: d.ellipse([mx - 0.07 * h, my - 0.025 * h, mx + 0.07 * h, my + 0.025 * h], fill=(150, 8, 6))
+                if i == ROLE['eye']:
+                    d.ellipse([mx - 0.07 * h, my - 0.025 * h, mx + 0.07 * h, my + 0.025 * h], fill=(150, 8, 6))
                 # 어두운 미소선 자기검사는 그려 넣지 않고 «보정 전 프레임의 입 자리를 그대로 되돌린다» — 진짜로 남은 미소선과 같은 모양이다.
                 # 검정 호를 그리면 거의 검은 얼굴판 위에서는 대비가 없어(원화 미소선은 윤기 위에서만 보인다) 검사가 아니라 그림 때문에
                 # «놓침»이 나왔다(03번 25번·07번 17번, 세 번 고쳐도 같음 → 방식을 바꿈)
                 if i == ROLE['notch']:                # 입 아래 얼굴판 아래 가장자리에 크림색 홈
-                    big, core = gate.expand(b, rgb.shape); vis = visor_of(rgb[big[1]:big[3], big[0]:big[2]], core)
+                    big, core = gate.expand(b, rgb.shape)
+                    vis = visor_of(rgb[big[1]:big[3], big[0]:big[2]], core)
                     col = vis[:, int(round(mx)) - big[0]] if vis is not None else None
                     yb = big[1] + int(np.nonzero(col)[0].max()) if col is not None and col.any() else int(my + 0.3 * h)
-                    w = b[2] - b[0]; d.ellipse([mx - 0.15 * w, yb - 0.1 * h, mx + 0.15 * w, yb + 0.1 * h], fill=(230, 215, 200))
+                    w = b[2] - b[0]
+                    d.ellipse([mx - 0.15 * w, yb - 0.1 * h, mx + 0.15 * w, yb + 0.1 * h], fill=(230, 215, 200))
                 out = np.asarray(im)
                 if i == ROLE['dark']:
                     src = np.asarray(Image.open(sorted(glob.glob(os.path.join(a.source, '*.png')))[i - 1]).convert('RGB'))
                     big, core = gate.expand(b, rgb.shape)
                     ma = np.zeros(out.shape[:2], bool)
                     ma[big[1]:big[3], big[0]:big[2]] = mouth_area((big[3] - big[1], big[2] - big[0]), (mx - big[0], my - big[1]), h, rec['p'])
-                    out = out.copy(); out[ma] = src[ma]
+                    out = out.copy()
+                    out[ma] = src[ma]
                 if i == ROLE['eye']:                  # 눈 하나를 얼굴판 검정으로 덮는다
                     out = out.copy()
-                    big, core = gate.expand(b, rgb.shape); crop = out[big[1]:big[3], big[0]:big[2]]
+                    big, core = gate.expand(b, rgb.shape)
+                    crop = out[big[1]:big[3], big[0]:big[2]]
                     vis = visor_of(crop, core)
                     if vis is not None:
                         # 얼굴판 볼록 다각형 안의 주황만 — 머리 옆 금색 귀 고리가 가장 큰 주황이면 그걸 덮어 «눈 지움»이 되지 않았다(03번 43번)
-                        warm = warm_of(crop, vis) & gate.hull_mask(vis); lab, n = ndi.label(warm)
+                        warm = warm_of(crop, vis) & gate.hull_mask(vis)
+                        lab, n = ndi.label(warm)
                         if n:
                             j = 1 + int(np.argmax(ndi.sum(warm, lab, range(1, n + 1))))
                             crop[ndi.binary_dilation(lab == j, iterations=2)] = (12, 10, 10)
                 if i == ROLE['gloss']:                # 얼굴판 가장자리 윤기를 얼굴판 검정으로 먹인다(03번 74~96번에 실제로 난 모양)
                     out = out.copy()
-                    big, core = gate.expand(b, rgb.shape); crop = out[big[1]:big[3], big[0]:big[2]]
+                    big, core = gate.expand(b, rgb.shape)
+                    crop = out[big[1]:big[3], big[0]:big[2]]
                     vis = visor_of(crop, core)
                     if vis is not None:
                         g = rim_gloss(crop, vis, core[3] - core[1], opened_of(crop, vis, core[3] - core[1])[2])
                         crop[g] = (12, 10, 10)
                 return out
         r = run_check(files, faces, a.zone, a.keep_smile, a.source, inject)
-        if a.json: json.dump(r, open(a.json, 'w', encoding='utf-8'), ensure_ascii=False)
+        if a.json:
+            json.dump(r, open(a.json, 'w', encoding='utf-8'), ensure_ascii=False)
         fr = lambda rows: f'{len({x["frame"] for x in rows})}프레임 {runs([x["frame"] for x in rows])}'.strip()
         print(f'{SCENE}: {len(files)}프레임 · ① 입(눈 아닌 밝은 것·어두운 선) {fr(r["mouth"])} · ② 얼굴선 무너짐 {fr(r["outline"])}'
               + (f' · ③ 칠하는 곳 밖 바뀐 프레임 {fr(r["rim_changed"])} · ④ 눈 지워짐 {fr(r["eye_lost"])}'
                  f' · ⑤ 테두리 윤기 지워짐 {fr(r["gloss_lost"])}' if a.source else ''))
         human = [('① 소품이 가린 둘레에서 걸림', r['occluded']), ('② 보정 전에도 같은 움직임', r['outline_source']), ('얼굴판 못 맞춤(칠하지 않음)', r['misfit'])]
         for name, rows in human:
-            if rows: print(f'  사람 확인 · {name}: {fr(rows)}')
+            if rows:
+                print(f'  사람 확인 · {name}: {fr(rows)}')
         if a.selftest:
             W_, D_, N_, E_, G_ = ROLE['white'], ROLE['dark'], ROLE['notch'], ROLE['eye'], ROLE['gloss']
             got = {f'흰 입({W_})': any(x['frame'] == W_ and x['bright'] >= BRIGHT_N for x in r['mouth']),
@@ -797,33 +935,47 @@ def main():
                    f'지운 눈({E_}) ④': any(o['frame'] == E_ for o in r['eye_lost']),
                    f'먹인 테두리 윤기({G_}) ⑤': any(o['frame'] == G_ for o in r['gloss_lost']),
                    f'빨간 혀({E_}) ⑥': any(x['frame'] == E_ and x.get('red', 0) >= BRIGHT_N for x in r['mouth'])}
-            for k, ok in got.items(): print(f'자기검사 · {k}: {"걸림" if ok else "놓침"}')
+            for k, ok in got.items():
+                print(f'자기검사 · {k}: {"걸림" if ok else "놓침"}')
             return 0 if all(got.values()) else 1
-        if r['mouth'] or r['outline'] or r['rim_changed'] or r['eye_lost'] or r['gloss_lost']: return 1
+        if r['mouth'] or r['outline'] or r['rim_changed'] or r['eye_lost'] or r['gloss_lost']:
+            return 1
         return 3 if any(rows for _, rows in human) else 0
 
-    if not a.out: ap.error('출력 폴더가 필요하다')
+    if not a.out:
+        ap.error('출력 폴더가 필요하다')
     os.makedirs(a.out, exist_ok=True)
-    todo = frames_spec(a.frames, len(files)); fixed, skipped = [], []
+    todo = frames_spec(a.frames, len(files))
+    fixed, skipped = [], []
     track = follow(files, faces)
     for i, (rgb, items) in enumerate(track_boxes(files, regions, faces), 1):
         name = os.path.basename(files[i - 1])
-        if i not in todo: shutil.copyfile(files[i - 1], os.path.join(a.out, name)); continue
+        if i not in todo:
+            shutil.copyfile(files[i - 1], os.path.join(a.out, name))
+            continue
         out = rgb.copy()
         for fi, b, sc in items:
-            rec = track.get((i, fi)); ref = art_ref(fi, sc)
-            if rec is None or rec['iou'] < FIT_MIN: skipped.append(i); continue
-            big, core = gate.expand(b, rgb.shape); org = (big[0], big[1])
+            rec = track.get((i, fi))
+            ref = art_ref(fi, sc)
+            if rec is None or rec['iou'] < FIT_MIN:
+                skipped.append(i)
+                continue
+            big, core = gate.expand(b, rgb.shape)
+            org = (big[0], big[1])
             crop = out[big[1]:big[3], big[0]:big[2]]
             z = zones(crop, org, core, ref, rec['p'], window_keep(track, i, fi, rec['p'], ref, crop.shape[:2], org), a.zone,
                       window_keep(track, i, fi, rec['p'], ref, crop.shape[:2], org, 0))
-            if z is None: skipped.append(i); continue
+            if z is None:
+                skipped.append(i)
+                continue
             visor, paint, keep, _, mouth, narrow = z
             out[big[1]:big[3], big[0]:big[2]] = repaint(crop, visor, paint, keep, core[3] - core[1], a.keep_smile, mouth, narrow, rec['p'][:3])
-        Image.fromarray(out).save(os.path.join(a.out, name)); fixed.append(i)
+        Image.fromarray(out).save(os.path.join(a.out, name))
+        fixed.append(i)
         if a.compare:
             os.makedirs(a.compare, exist_ok=True)
-            b = items[0][1]; pad = 20
+            b = items[0][1]
+            pad = 20
             box = (max(0, b[0] - pad), max(0, b[1] - pad), min(rgb.shape[1], b[2] + pad), min(rgb.shape[0], b[3] + pad))
             Image.fromarray(rgb).crop(box).save(os.path.join(a.compare, f'{i:03d}-before.png'))
             Image.fromarray(out).crop(box).save(os.path.join(a.compare, f'{i:03d}-after.png'))

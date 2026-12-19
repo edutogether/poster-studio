@@ -54,23 +54,37 @@ def main(argv):
     for name in list(opts):
         if name in args:
             i = args.index(name)
-            if i + 1 >= len(args): print(f'{name} 뒤에 값이 없다'); return 2
-            opts[name] = args[i + 1]; del args[i:i + 2]
-    if len(args) != 3: print(__doc__); return 2
+            if i + 1 >= len(args):
+                print(f'{name} 뒤에 값이 없다')
+                return 2
+            opts[name] = args[i + 1]
+            del args[i:i + 2]
+    if len(args) != 3:
+        print(__doc__)
+        return 2
     listing, out, still_dir = args
-    src_url = '/studio/' + os.path.basename(os.path.normpath(out)); still_url = '/studio/' + os.path.basename(os.path.normpath(still_dir))
+    src_url = '/studio/' + os.path.basename(os.path.normpath(out))
+    still_url = '/studio/' + os.path.basename(os.path.normpath(still_dir))
     src = json.load(open(listing, encoding='utf-8'))
-    if sorted(src) != [f'{i:02d}' for i in range(1, 13)]: print('목록은 01~12 열두 편이어야 한다'); return 2
-    os.makedirs(out, exist_ok=True); os.makedirs(still_dir, exist_ok=True)
+    if sorted(src) != [f'{i:02d}' for i in range(1, 13)]:
+        print('목록은 01~12 열두 편이어야 한다')
+        return 2
+    os.makedirs(out, exist_ok=True)
+    os.makedirs(still_dir, exist_ok=True)
     manifest, bad = [], []
     for nn in sorted(src):
         path = src[nn]
-        if not os.path.exists(path): print(f'{nn}: 파일 없음 {path}'); return 2
+        if not os.path.exists(path):
+            print(f'{nn}: 파일 없음 {path}')
+            return 2
         raw = decode(path, SIZE)
-        if len(raw) < FRAMES + 1: print(f'{nn}: 원본이 {len(raw)}프레임(193 이상이어야 함)'); return 2
+        if len(raw) < FRAMES + 1:
+            print(f'{nn}: 원본이 {len(raw)}프레임(193 이상이어야 함)')
+            return 2
         frames = raw[1:FRAMES + 1]
         gain = None
-        if use_white: frames, gain = white(frames)
+        if use_white:
+            frames, gain = white(frames)
         tmp = os.path.join(out, f'{nn}.tmp.mp4')
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{SIZE}x{SIZE}', '-r', str(FPS), '-i', '-',
                         '-an', '-vf', 'scale=out_color_matrix=bt709:out_range=tv,format=yuv420p', '-frames:v', str(FRAMES),
@@ -78,10 +92,12 @@ def main(argv):
                         *(['-tune', opts['--tune']] if opts['--tune'] else []), '-pix_fmt', 'yuv420p',
                         '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
                         '-movflags', '+faststart', tmp], input=frames.tobytes(), check=True)
-        data = open(tmp, 'rb').read(); sha = hashlib.sha256(data).hexdigest()
+        data = open(tmp, 'rb').read()
+        sha = hashlib.sha256(data).hexdigest()
         name = f'{nn}-{sha[:12]}.mp4'
         for old in os.listdir(out):
-            if old.startswith(nn + '-') and old.endswith('.mp4') and old != name: os.remove(os.path.join(out, old))
+            if old.startswith(nn + '-') and old.endswith('.mp4') and old != name:
+                os.remove(os.path.join(out, old))
         os.replace(tmp, os.path.join(out, name))
         dec = decode(os.path.join(out, name))
         Image.fromarray(dec[0]).save(os.path.join(still_dir, f'{nn}.webp'), lossless=True, method=6)
@@ -91,7 +107,8 @@ def main(argv):
         steps = np.array([np.abs(dec[i + 1].astype(float) - dec[i].astype(float)).mean() for i in range(len(dec) - 1)])
         jump = float(steps.max() / max(np.median(steps), 1e-6))
         ok = len(dec) == FRAMES and seam < 0.5
-        if not ok: bad.append(nn)
+        if not ok:
+            bad.append(nn)
         corner = np.median(np.concatenate([dec[96][:24, :24].reshape(-1, 3), dec[96][:24, -24:].reshape(-1, 3)]), 0)
         print(f'{nn}: {name} · {len(data) / 1e6:.2f}MB · {len(dec)}프레임 · 정지 그림 대 첫 프레임 {seam:.2f} · 가장 큰 프레임 바뀜 중앙값의 {jump:.1f}배'
               f' · 4초 바탕 {corner.astype(int).tolist()}' + (f' · 곱 {np.round(gain.min(0), 3).tolist()}~{np.round(gain.max(0), 3).tolist()}' if use_white else ''),
@@ -100,7 +117,9 @@ def main(argv):
         manifest.append({'id': int(nn), 'status': 'approved', 'src': f'{src_url}/{name}', 'sha256': sha, 'bytes': len(data),
                          'still': f'{still_url}/{nn}.webp', 'stillSha256': still_sha})
     print(json.dumps(manifest, ensure_ascii=False, indent=2))
-    if bad: print('검사 실패: ' + ', '.join(bad), file=sys.stderr); return 1
+    if bad:
+        print('검사 실패: ' + ', '.join(bad), file=sys.stderr)
+        return 1
     return 0
 
 
