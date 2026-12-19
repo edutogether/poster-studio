@@ -1,5 +1,12 @@
 # CHANGELOG — Poster Studio
 
+## 2026-12-19(토) — 종합감사 후속: 시험 속도 · 의존성 최신판 (지시 대표님 · 팀장 전달, 가지 `work`)
+
+- `test/deploy-filter-step.test.js`: 경우마다 임시 저장소를 새로 만들던 것을 처음 한 번만 만들어 복사하게 했다(확인하는 내용은 그대로). 경우당 1.4~10초 → 약 0.9초, PC가 바쁜 중에도 25건 반복 통과.
+- 루트: `@napi-rs/canvas` 1.1.1 → 1.2.1 · vite 8.4 · typescript 7.1 · vitest 5.1.2 · eslint 10.17 · jsdom 31.3 외. functions: `openai` 7.60 → 7.79(변경 내용 읽음 — 깨지는 변경은 외부 저장소 타입뿐, 우리가 쓰는 `images.edit` · `toFile` · 생성자 · 오류 `status` 그대로, 유료 호출 없이 확인) · `firebase-admin` 14.7 · eslint · prettier · vitest. audit 0건.
+- ⚠ `@napi-rs/canvas` 1.2.1은 시험 · 도구용 캔버스라 라이브 포스터(브라우저 캔버스)에는 닿지 않지만, 같은 입력의 8종 × 혼자 · 단체 16장이 1.1.1과 화소가 다르다(영문 글자 폭이 조금 넓어지고 아치 틀이 2px 위로). 시험 기준은 바꾸지 않았고 전후 그림은 팀장에게 넘김.
+- 설치판 `desktop/` Electron 45.4.1 → 45.8.2는 설치본 재생성 · 공개 교체가 따라와 이번에 하지 않았다.
+
 ## 2026-12-18(금) — 배포 도구 firebase-tools 15.37.0 → 16.0.1 (지시 대표님 · 팀장 전달)
 
 - `deploy.yml` `FIREBASE_TOOLS` 한 줄(`c0c4025`), 배포 계정에 `roles/serviceusage.serviceUsageConsumer`(팀장 처리, 읽어서 확인). 되돌릴 자리 태그 `poster-studio-freeze-20261218-pre-fbtools16-ci`.
