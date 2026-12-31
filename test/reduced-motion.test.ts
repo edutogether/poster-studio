@@ -15,7 +15,11 @@ const walk = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: tru
 const files = [...walk(path.join(root, "src")), ...walk(path.join(root, "public")), path.join(root, "index.html"), path.join(root, "privacy.html")];
 /** 주석을 지운 코드 — 신호 이름을 설명하는 주석은 걸지 않는다(CSS · JS 블록 주석, JS 줄 주석, HTML 주석) */
 const code = (file: string) => {
-  const text = fs.readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/<!--[\s\S]*?-->/g, "");
+  let text = fs.readFileSync(file, "utf8");
+  for (let before = ""; before !== text; ) {
+    before = text;
+    text = text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/<!--[\s\S]*?-->/g, "");
+  }
   return /\.(ts|tsx|js|mjs)$/.test(file) ? text.replace(/(^|[^:"'`\\])\/\/.*$/gm, "$1") : text;
 };
 

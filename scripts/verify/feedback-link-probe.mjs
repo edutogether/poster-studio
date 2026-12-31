@@ -25,6 +25,7 @@ import http from 'node:http';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { spawn } from 'node:child_process';
 import { loadImage, createCanvas } from '@napi-rs/canvas';
+import { jsLit } from './js-lit.mjs';
 
 const args = process.argv.slice(2);
 const [dist, out] = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--before');
@@ -107,7 +108,7 @@ const open = async (at = base) => {
 const shot = async (file) => { const r = await send('Page.captureScreenshot', { format: 'png' }); const p = path.join(out, file); fs.writeFileSync(p, Buffer.from(r.result.data, 'base64')); return p; };
 const readPng = async (file) => { const img = await loadImage(file); const c = createCanvas(img.width, img.height); const x = c.getContext('2d'); x.drawImage(img, 0, 0); return { w: img.width, h: img.height, data: x.getImageData(0, 0, img.width, img.height).data }; };
 const press = async (sel) => {
-  const r = await evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+  const r = await evaluate(`(() => { const e = document.querySelector(${jsLit(sel)}); const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
   await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: r.x, y: r.y, button: 'left', clickCount: 1 });
   await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: r.x, y: r.y, button: 'left', clickCount: 1 });
 };

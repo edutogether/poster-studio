@@ -21,6 +21,7 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
+import { jsLit } from '../../verify/js-lit.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const has = (k) => process.argv.includes('--' + k);
@@ -230,7 +231,7 @@ async function scenario(name, id, mode, { regen, genre, title }) {
     await call('Network.setBlockedURLs', { urls: ['https://*'] });   // 라이브 · 외부로는 한 건도 나가지 않는다
     await call('Page.enable');
     await call('Emulation.setDeviceMetricsOverride', { width: 1920, height: 1080, deviceScaleFactor: 1, mobile: false });
-    await call('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const net = window.fetch.bind(window); const API = ${JSON.stringify(apiBase)};
+    await call('Page.addScriptToEvaluateOnNewDocument', { source: `(() => { const net = window.fetch.bind(window); const API = ${jsLit(apiBase)};
       window.fetch = (input, init) => { const url = String((input && input.url) || input); return url.startsWith(API) ? net('/posterStudio' + url.slice(API.length), init) : net(input, init); };
       window.__printed = 0; window.print = () => { window.__printed++; }; })();` });
     await call('Page.navigate', { url: base });
@@ -240,7 +241,7 @@ async function scenario(name, id, mode, { regen, genre, title }) {
     if (genre) {
       await evaluate(`document.querySelector('.genre-option[data-genre="${genre}"]').click() || true`);
       // 제목: 화면 입력칸에 사람이 친 것처럼(값 + input 이벤트). 문구 입력칸은 화면에 없다 — 앱이 장르 예시에서 고른다(getMeta)
-      if (title) await evaluate(`(() => { const el = document.getElementById("movieTitle"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, ${JSON.stringify(title)}); el.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+      if (title) await evaluate(`(() => { const el = document.getElementById("movieTitle"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, ${jsLit(title)}); el.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
       await sleep(300);
       const picked = await evaluate(`(() => ({ genre: document.getElementById("genre").value, pressed: document.querySelector('.genre-option[aria-pressed="true"]')?.dataset.genre ?? null, title: document.getElementById("movieTitle").value }))()`);
       if (!log('장르 · 제목', picked.genre === genre && picked.pressed === genre && (!title || picked.title === title), { note: JSON.stringify(picked) })) return;

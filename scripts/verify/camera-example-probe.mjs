@@ -20,6 +20,7 @@ import path from 'node:path';
 import os from 'node:os';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { jsLit } from './js-lit.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : def; };
@@ -54,7 +55,7 @@ try {
   const evaluate = async (expression) => { const r = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); assert.ok(!r.exceptionDetails, JSON.stringify(r.exceptionDetails)); return r.result.value; };
   // 사람의 클릭처럼 누른다. 단추 가운데가 다른 것(개발 서버의 «AI 서버 연결» 알림 등)에 가려지면 단추에서 가려지지 않은 점을 찾아 누른다.
   const click = async (selector) => {
-    const b = await evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); el.scrollIntoView({ block: 'center' });
+    const b = await evaluate(`(() => { const el = document.querySelector(${jsLit(selector)}); el.scrollIntoView({ block: 'center' });
       const r = el.getBoundingClientRect();
       for (const fy of [0.5, 0.3, 0.7]) for (const fx of [0.5, 0.8, 0.95, 0.2, 0.05]) {
         const x = r.x + r.width * fx, y = r.y + r.height * fy; if (el.contains(document.elementFromPoint(x, y))) return { x, y };
@@ -126,7 +127,7 @@ try {
         continue;
       }
       const c = s.cue;
-      if (c.kind === 'count' && !m.count.includes(c.text)) fails.push(`${tag} ${s.at.toFixed(2)}초: 숫자 «${c.text}»가 없다(${JSON.stringify(m.count)})`);
+      if (c.kind === 'count' && !m.count.includes(c.text)) fails.push(`${tag} ${s.at.toFixed(2)}초: 숫자 «${c.text}»가 없다(${jsLit(m.count)})`);
       if (c.kind === 'say') {
         const b = m.say.find((x) => x.text === c.text);
         if (!b) fails.push(`${tag} ${s.at.toFixed(2)}초: 말풍선 «${c.text}»가 없다`);

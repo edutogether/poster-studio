@@ -17,6 +17,7 @@ import path from 'node:path';
 import os from 'node:os';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { jsLit } from './js-lit.mjs';
 
 const args = process.argv.slice(2);
 const url = args[0] || 'http://127.0.0.1:5500/';
@@ -57,7 +58,7 @@ for (const d of devices) {
     const capture = async (name) => { const s = await call('Page.captureScreenshot', { format: 'png' }); await fs.writeFile(path.join(out, `${d.name}-${name}.png`), Buffer.from(s.data, 'base64')); };
     // 손가락은 터치 사건, PC는 마우스 사건 — 둘 다 사람이 누른 것과 같은 입력이다.
     const press = async (selector) => {
-      const b = await evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+      const b = await evaluate(`(() => { const el = document.querySelector(${jsLit(selector)}); const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
       if (d.touch) {
         await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x, y: b.y }] });
         await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -133,12 +134,12 @@ for (const d of devices) {
     const shares = await evaluate('window.__shares');
     row.save = { shares, downloads: downloads.map(({ name, bytes, state: s }) => ({ name, bytes, state: s })), hint };
     if (d.expect === 'share') {
-      if (shares.length !== 1 || shares[0].length !== 1 || shares[0][0].type !== 'image/png' || !/^Poster Studio_.+\.png$/.test(shares[0][0].name) || !(shares[0][0].size > 0)) problems.push(`공유 기록 다름: ${JSON.stringify(shares)}`);
+      if (shares.length !== 1 || shares[0].length !== 1 || shares[0][0].type !== 'image/png' || !/^Poster Studio_.+\.png$/.test(shares[0][0].name) || !(shares[0][0].size > 0)) problems.push(`공유 기록 다름: ${jsLit(shares)}`);
       if (downloads.length) problems.push(`아이폰인데 내려받음 ${downloads.length}개`);
       if (hint !== '공유 창에서 ‘이미지 저장’을 누르세요') problems.push(`안내 줄: ${hint}`);
     } else {
       if (shares.length) problems.push(`공유를 불렀음 ${shares.length}번`);
-      if (downloads.length !== 1 || !/^Poster Studio_.+\.png$/.test(downloads[0].name) || !(downloads[0].bytes > 0)) problems.push(`내려받기 기록 다름: ${JSON.stringify(row.save.downloads)}`);
+      if (downloads.length !== 1 || !/^Poster Studio_.+\.png$/.test(downloads[0].name) || !(downloads[0].bytes > 0)) problems.push(`내려받기 기록 다름: ${jsLit(row.save.downloads)}`);
       if (hint !== null) problems.push(`안내 줄이 보임: ${hint}`);
     }
   } catch (error) {

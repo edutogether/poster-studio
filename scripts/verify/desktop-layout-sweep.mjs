@@ -19,6 +19,7 @@ import path from 'node:path';
 import http from 'node:http';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { spawn } from 'node:child_process';
+import { jsLit } from './js-lit.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
@@ -109,9 +110,9 @@ const SEL = { badge: '.desktop-badge', pageHeading: '#cameraWorkspace .page-head
   poster: '.camera-film-poster img', ticket: '.camera-ticket', ticketInfo: '.camera-ticket .ticket-info', ticketStub: '.camera-ticket .ticket-stub', ticketAdmit: '.camera-ticket .ticket-admit',
   actions: '#cameraWorkspace .camera-actions', guide: '.camera-guide', cameraBox: '#cameraView .cameraBox' };
 const COMPARE = ['pageHeading', 'tips', 'filmHeading', 'card', 'scene', 'poster', 'ticket', 'actions', 'guide', 'cameraBox'];
-const MEASURE = `(() => { const r = {}; for (const [k, s] of Object.entries(${JSON.stringify(SEL)})) { const e = document.querySelector(s); if (!e) { r[k] = null; continue; } const b = e.getBoundingClientRect();
+const MEASURE = `(() => { const r = {}; for (const [k, s] of Object.entries(${jsLit(SEL)})) { const e = document.querySelector(s); if (!e) { r[k] = null; continue; } const b = e.getBoundingClientRect();
     r[k] = { x: b.x, y: b.y, w: b.width, h: b.height, b: b.bottom, r: b.right, shown: getComputedStyle(e).display !== 'none' && b.width > 0 && b.height > 0 }; }
-  const img = document.querySelector(${JSON.stringify(SEL.poster)}); r.natural = img ? img.naturalWidth / img.naturalHeight : null;
+  const img = document.querySelector(${jsLit(SEL.poster)}); r.natural = img ? img.naturalWidth / img.naturalHeight : null;
   const tips = [...document.querySelectorAll('.camera-instructions li')].map((li) => li.getBoundingClientRect()); r.tipGap = tips.length > 1 ? Math.min(...tips.slice(1).map((b, i) => b.top - tips[i].bottom)) : null;
   // 티켓 안 글자가 칸 밖으로 잘리지 않는지(줄임표 «…»로 줄이는 이름 줄은 디자인이라 뺀다)
   r.clipped = [...document.querySelectorAll('.camera-ticket strong, .camera-ticket .ticket-info dd, .camera-ticket .ticket-info dt, .camera-ticket .ticket-stub small, .camera-ticket .ticket-label')]

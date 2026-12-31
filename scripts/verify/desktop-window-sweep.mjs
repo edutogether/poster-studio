@@ -25,6 +25,7 @@ import { spawn } from 'node:child_process';
 import { readMonitors, find125 } from './monitor-scale.mjs';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { jsLit } from './js-lit.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const ELECTRON = path.join(ROOT, 'desktop/node_modules/electron/dist/electron.exe');
@@ -83,14 +84,14 @@ const base = `http://127.0.0.1:${server.address().port}`;
 const shell = fs.mkdtempSync(path.join(os.tmpdir(), 'web-window-'));
 fs.writeFileSync(path.join(shell, 'package.json'), JSON.stringify({ name: 'web-window-sweep', main: 'main.cjs' }));
 fs.writeFileSync(path.join(shell, 'main.cjs'), `const { app, BrowserWindow, Menu, session } = require('electron');
-app.setPath('userData', ${JSON.stringify(path.join(shell, 'profile'))});
+app.setPath('userData', ${jsLit(path.join(shell, 'profile'))});
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
-  session.defaultSession.webRequest.onBeforeRequest({ urls: ['https://*/*', 'wss://*/*'] }, (d, cb) => cb(/\\/health$/.test(d.url) ? { redirectURL: ${JSON.stringify(base + '/__health')} } : { cancel: true }));
+  session.defaultSession.webRequest.onBeforeRequest({ urls: ['https://*/*', 'wss://*/*'] }, (d, cb) => cb(/\\/health$/.test(d.url) ? { redirectURL: ${jsLit(base + '/__health')} } : { cancel: true }));
   // 숨은 창(보이지 않는다) — 설치판 창과 같은 기본 크기 · 같은 배경 늦춤 끔
   const w = new BrowserWindow({ width: 1366, height: 860, show: false, title: 'Poster Studio Web', autoHideMenuBar: true, backgroundColor: '#ffffff', webPreferences: { backgroundThrottling: false } });
   w.on('page-title-updated', (e) => e.preventDefault());
-  w.loadURL(${JSON.stringify(base + '/')});
+  w.loadURL(${jsLit(base + '/')});
 });
 app.on('window-all-closed', () => app.quit());
 `);
@@ -192,7 +193,7 @@ const exclusions = (screen, w, h) => [...EXCLUDE_ALWAYS,
   // 낮은 창의 3단계 디자인 8칸 — 설치판은 단추가 하나 더 있어 8칸을 더 줄이고(높이 679 이하), 높이 699 초과~729(desktop.css 699.01 — 125%의 699.2도 든다)는 웹의 최소 폭 536px 없이 줄인다(desktop.css, 11/4)
   ...(screen === 'step3' && w >= 1100 && (h <= 679 || (h > 699 && h <= 729)) ? ['#gallery'] : [])];
 // 열쇠가 제외 영역 안 요소인지는 페이지에서 고른다 — 각 창에서 제외할 열쇠 목록을 받는다
-const excludedKeys = (page, sels) => page.ev(`(() => { ${MEASURE.slice(MEASURE.indexOf('const vis'), MEASURE.indexOf('const ctrls'))} const sels = ${JSON.stringify(sels)}; return items.filter((i) => sels.some((s) => i.el.closest(s))).map((i) => i.key); })()`);
+const excludedKeys = (page, sels) => page.ev(`(() => { ${MEASURE.slice(MEASURE.indexOf('const vis'), MEASURE.indexOf('const ctrls'))} const sels = ${jsLit(sels)}; return items.filter((i) => sels.some((s) => i.el.closest(s))).map((i) => i.key); })()`);
 
 function judge(screen, w, h, d, v, exD, exV) {
   const bad = [];
