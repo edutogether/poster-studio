@@ -1,5 +1,14 @@
 # CHANGELOG — Poster Studio
 
+## 2027-01-01(금) — 2026년 4분기 정기 종합감사 (§25, 팀장 대신 Monthly Admin Review 전달)
+- 범위: 12/20 감사 태그 `poster-studio-freeze-20261220-audited-100` 뒤에 바뀐 것은 문서 2줄뿐(앱 · 서버 코드 0) + 새로 생긴 자료(보안 경고 · 새 판 · 플랫폼 설정 · 라이브). 코드 변경이 없어 §7의 모델 분리 조사는 하지 않고 이 세션 혼자 봤다.
+- 확인: 화면 783 · 서버 143 · 린트 · 타입 · 빌드 · 글꼴 · 대조 자가검사 통과, 라이브 두 주소 · `/health` 200 · 보안 헤더 · 설치 파일 302, CI 부품 뒤처짐 0, 장부 점검 28/28, 비밀 경고 0.
+- 고치기 전 결함 3: ① CodeQL 경고 18건이 10/31부터 열려 있었고 지난 감사들이 놓침(확인 · 편집 도구와 시험 코드 — 배포 코드 아님) ② `minimatch` · `js-yaml` 보안 경고와 뒤처진 판(vite · plugin-react · openai · electron) ③ 시험 개수 낡음(779).
+- 고침: 페이지에 끼워 넣는 값은 `scripts/verify/js-lit.mjs`로 · `editor.js` 주소 값 인코딩 · `layout-compare.mjs --ignore`는 정규식 대신 글자 조각 · 주석 지우기 되풀이 · 의존성 올림(`--force` 없이) · electron 45.8.3. 고친 도구 하나(`phone-step3-probe`)를 빌드에 돌려 통과.
+- 남는 것(고칠 판 없음 · 구조적 상한): `pillow` 13.0.0 경고(누끼 도구, 고친 판 아직 없음) · `desktop`의 electron-builder 사슬 moderate 8(고치려면 옛 판으로 내려야 함). 다음 감사에서 다시 확인.
+- **확인 필요**(사람 몫, 완료 기록 없음): 노트북에 저장된 포스터 PNG의 2026-12-31까지 보관 후 삭제(교육청 장학사).
+- 설치 파일 공개판은 3.6.6 그대로.
+
 ## 2026-12-20(일) — 종합감사 후속 배포 (대표님 12/20 00:10 «다 끝나면 점수표 보여주고 배포하자», 팀장 전달)
 
 - 12/19 가지 `work`(c7ea346)를 PR #38로 main에 합쳐(`4ed2c8d`) 배포했다. CI 전 단계 초록(test · deploy-functions · deploy-hosting), 라이브 확인: 두 주소 200 · 번들 일치 · 함수 `/health` ok · 촬영 전 화면 콘솔 오류 0. 공개 설치 파일은 3.6.6 그대로. 되돌릴 자리 `poster-studio-freeze-20261220-pre-work-merge`(main 80050f8), 합친 뒤 프리즈 `poster-studio-freeze-20261220-audited-100`.
