@@ -20,6 +20,7 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { jsLit } from './js-lit.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const args = process.argv.slice(2);
@@ -125,7 +126,7 @@ try {
     fs.writeFileSync(file, Buffer.from(r.result.data, 'base64'));
     report.shots.push(path.basename(file));
   };
-  const click = async (selector) => main.evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return false; el.click(); return true; })()`);
+  const click = async (selector) => main.evaluate(`(() => { const el = document.querySelector(${jsLit(selector)}); if (!el) return false; el.click(); return true; })()`);
   const waitFor = async (expression, ms = 15000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(150)) { if (await main.evaluate(expression)) return true; } return false; };
 
   // 창 제목(작업표시줄에 보이는 이름)

@@ -11,6 +11,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { jsLit } from '../verify/js-lit.mjs';
 
 const argv = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const winOpt = (process.argv.find((a) => a.startsWith('--window=')) || '--window=1700x1100').slice(9).split('x').map(Number);   // 편집판 창 크기(--window=800x900)
@@ -55,7 +56,7 @@ try {
   await delay(1500); await idle();
 
   // ① ② 4갈래 × 10화면 — 사람처럼 고르기 칸을 바꾼다(갈래를 바꿀 때는 먼저 가벼운 시작 화면으로 옮겨 긴 흐름을 두 번 타지 않는다)
-  const pick = async (id, value) => { await evaluate(`(() => { const el = document.getElementById('${id}'); el.value = ${JSON.stringify(value)}; el.onchange(); return true; })()`); await idle(); };
+  const pick = async (id, value) => { await evaluate(`(() => { const el = document.getElementById('${id}'); el.value = ${jsLit(value)}; el.onchange(); return true; })()`); await idle(); };
   const only = argv.slice(2);   // 셋째 인자부터: 이 갈래만(예: phone). none이면 40화면을 건너뛰고 편집 동작만
   for (const [cls, [w, h]] of Object.entries(CLASSES)) {
     if (only.length && !only.includes(cls)) continue;
@@ -63,7 +64,7 @@ try {
     for (const screen of SCREENS) {
       await pick('screen', screen);
       const r = await evaluate(`(() => { const w = document.getElementById('app').contentWindow, o = (id, v) => document.querySelector('#' + id + ' option[value="' + v + '"]').textContent;
-        return { status: document.getElementById('status').textContent, want: o('cls', ${JSON.stringify(cls)}) + ' · ' + o('screen', ${JSON.stringify(screen)}), w: w.innerWidth, h: w.innerHeight, cw: w.document.documentElement.clientWidth }; })()`);
+        return { status: document.getElementById('status').textContent, want: o('cls', ${jsLit(cls)}) + ' · ' + o('screen', ${jsLit(screen)}), w: w.innerWidth, h: w.innerHeight, cw: w.document.documentElement.clientWidth }; })()`);
       const tag = `${cls} · ${screen}`;
       // 상태 줄이 «그 갈래 · 그 화면»으로 시작해야 그 화면을 연 것이다 — 이것을 안 보면 고르기가 안 먹어도 통과한다(처음 판이 그랬다: 40번 모두 첫 페이지)
       if (!r.status.startsWith(r.want)) fail(`${tag}: 다른 화면이 열림 — 상태 «${r.status.slice(0, 40)}»`);
@@ -80,34 +81,34 @@ try {
   const SEL = '#prepareView > div:nth-of-type(1) > div > div:nth-of-type(2) > h2';   // 왼쪽 큰 제목 «이번 영화의 주인공은, 나.»
   // 앱 안 요소의 화면 좌표(편집판 쪽) = iframe 자리 + 요소 자리 × 배율
   const at = (sel, fx = 0.5, fy = 0.5) => evaluate(`(() => { const f = document.getElementById('app'), fr = f.getBoundingClientRect(), z = fr.width / f.offsetWidth;
-    const r = f.contentDocument.querySelector(${JSON.stringify(sel)}).getBoundingClientRect(); return { x: fr.left + (r.left + r.width * ${fx}) * z, y: fr.top + (r.top + r.height * ${fy}) * z, z }; })()`);
+    const r = f.contentDocument.querySelector(${jsLit(sel)}).getBoundingClientRect(); return { x: fr.left + (r.left + r.width * ${fx}) * z, y: fr.top + (r.top + r.height * ${fy}) * z, z }; })()`);
   const mouse = async (type, x, y) => call('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mouseReleased' ? 0 : 1, clickCount: 1 });
   const drag = async (a, b) => { await mouse('mouseMoved', a.x, a.y); await mouse('mousePressed', a.x, a.y); for (let i = 1; i <= 8; i++) await mouse('mouseMoved', a.x + (b.x - a.x) * i / 8, a.y + (b.y - a.y) * i / 8); await mouse('mouseReleased', b.x, b.y); await delay(200); };
   const nOps = () => evaluate("JSON.parse(localStorage.getItem('ps-editor-ops-v1') || '[]').length");
-  const style = () => evaluate(`document.getElementById('app').contentDocument.querySelector(${JSON.stringify(SEL)}).style.cssText`);
+  const style = () => evaluate(`document.getElementById('app').contentDocument.querySelector(${jsLit(SEL)}).style.cssText`);
   const click = async (p, modifiers = 0) => { await mouse('mouseMoved', p.x, p.y); await call('Input.dispatchMouseEvent', { type: 'mousePressed', x: p.x, y: p.y, button: 'left', buttons: 1, clickCount: 1, modifiers }); await call('Input.dispatchMouseEvent', { type: 'mouseReleased', x: p.x, y: p.y, button: 'left', buttons: 0, clickCount: 1, modifiers }); await delay(150); };
   const p0 = await at(SEL);
   await click(p0);   // 먼저 눌러 고르고(고르지 않은 것은 끌어도 안 옮겨진다 — 10/23 여러 개 고르기)
   await drag(p0, { x: p0.x + 40, y: p0.y - 30 });
   if (await nOps() !== 1 || !/translate/.test(await style())) fail(`끌어 옮기기: 기록 ${await nOps()}건 · 스타일 «${await style()}»`);
-  const before = await evaluate(`document.getElementById('app').contentDocument.querySelector(${JSON.stringify(SEL)}).getBoundingClientRect().toJSON()`);
+  const before = await evaluate(`document.getElementById('app').contentDocument.querySelector(${jsLit(SEL)}).getBoundingClientRect().toJSON()`);
   const corner = await at(SEL, 1, 1);
   await drag({ x: corner.x, y: corner.y }, { x: corner.x + 30, y: corner.y + 20 });
-  const after = await evaluate(`document.getElementById('app').contentDocument.querySelector(${JSON.stringify(SEL)}).getBoundingClientRect().toJSON()`);
+  const after = await evaluate(`document.getElementById('app').contentDocument.querySelector(${jsLit(SEL)}).getBoundingClientRect().toJSON()`);
   if (await nOps() !== 2 || !(after.width > before.width + 10)) fail(`모서리 크기: 기록 ${await nOps()}건 · 폭 ${before.width} → ${after.width}`);
   if (Math.abs(after.left - before.left) > 2 || Math.abs(after.top - before.top) > 2) fail(`모서리 크기: 반대쪽 모서리가 움직임 (${before.left},${before.top}) → (${after.left},${after.top})`);
-  const fs0 = await evaluate(`parseFloat(getComputedStyle(document.getElementById('app').contentDocument.querySelector(${JSON.stringify(SEL)})).fontSize)`);
+  const fs0 = await evaluate(`parseFloat(getComputedStyle(document.getElementById('app').contentDocument.querySelector(${jsLit(SEL)})).fontSize)`);
   await evaluate("document.getElementById('tFontUp').click(), true");
-  const fs1 = await evaluate(`parseFloat(getComputedStyle(document.getElementById('app').contentDocument.querySelector(${JSON.stringify(SEL)})).fontSize)`);
+  const fs1 = await evaluate(`parseFloat(getComputedStyle(document.getElementById('app').contentDocument.querySelector(${jsLit(SEL)})).fontSize)`);
   if (fs1 !== fs0 + 1 || await nOps() !== 3) fail(`글자 +: ${fs0} → ${fs1} · 기록 ${await nOps()}건`);
   await evaluate("document.getElementById('tHide').click(), true");
-  if (await evaluate(`document.getElementById('app').contentDocument.querySelector(${JSON.stringify(SEL)}).style.display`) !== 'none' || await nOps() !== 4) fail('숨기기');
+  if (await evaluate(`document.getElementById('app').contentDocument.querySelector(${jsLit(SEL)}).style.display`) !== 'none' || await nOps() !== 4) fail('숨기기');
   await evaluate("document.getElementById('tUndo').click(), true");
-  if (await evaluate(`document.getElementById('app').contentDocument.querySelector(${JSON.stringify(SEL)}).style.display`) === 'none' || await nOps() !== 3) fail('되돌리기');
+  if (await evaluate(`document.getElementById('app').contentDocument.querySelector(${jsLit(SEL)}).style.display`) === 'none' || await nOps() !== 3) fail('되돌리기');
   // 다시 열면 바꾼 것이 다시 얹혀 있어야 한다
   await evaluate("document.getElementById('reload').click(), true");
   await idle();
-  const re = await evaluate(`(() => { const el = document.getElementById('app').contentDocument.querySelector(${JSON.stringify(SEL)}); return { t: el.style.translate, w: el.style.width, f: el.style.fontSize }; })()`);
+  const re = await evaluate(`(() => { const el = document.getElementById('app').contentDocument.querySelector(${jsLit(SEL)}); return { t: el.style.translate, w: el.style.width, f: el.style.fontSize }; })()`);
   if (!re.t || !re.w || !re.f) fail(`다시 열기 뒤 남아 있기: ${JSON.stringify(re)}`);
   // 내보내기 — 내려받기 대신 만든 파일 내용을 읽는다
   const exp = await evaluate(`(async () => { let cap; const orig = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) cap = { name: this.download, href: this.href }; else orig.call(this); };
@@ -121,7 +122,7 @@ try {
   //    Del 한꺼번에 숨기기 → Ctrl+Z 한 번에 다시 보임 → 묶음 모서리 비율 크기 → Ctrl+Z → Ctrl+Z로 옮긴 것까지 처음대로
   const key = async (k, code, vk, modifiers = 0) => { for (const type of ['keyDown', 'keyUp']) await call('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: vk, modifiers }); await delay(150); };
   const inApp = (js) => evaluate(`(() => { const d = document.getElementById('app').contentDocument; ${js} })()`);
-  const toPage = (r) => evaluate(`(() => { const f = document.getElementById('app'), fr = f.getBoundingClientRect(), z = fr.width / f.offsetWidth; const r = ${JSON.stringify(r)};
+  const toPage = (r) => evaluate(`(() => { const f = document.getElementById('app'), fr = f.getBoundingClientRect(), z = fr.width / f.offsetWidth; const r = ${jsLit(r)};
     return { x0: fr.left + r.x0 * z, y0: fr.top + r.y0 * z, x1: fr.left + r.x1 * z, y1: fr.top + r.y1 * z, z }; })()`);
   const selCount = async () => { const t = await evaluate("document.getElementById('selName').textContent"); const m = t.match(/^(\d+)개 고름/); return m ? +m[1] : t === '고른 요소 없음' ? 0 : 1; };
   for (const [cls, list, extra] of [['pc', '.genre-option', 4], ['phone', '.stepper > li', 2]]) {
@@ -132,7 +133,7 @@ try {
     const w0 = await where();
     const steady = async (step) => { const w = await where(); if (Math.abs(w.top - w0.top) > 0.5 || w.tools !== w0.tools) fail(`${tag}: ${step} 뒤 앱 화면이 밀림 — 위 ${w0.top} → ${w.top} · 도구 줄 ${w0.tools} → ${w.tools}`); };
     // 고를 것: 목록의 앞 N개(N = extra). 그다음 것은 «고르지 않은 것»으로 제자리인지 본다
-    const box = await inApp(`const els = [...d.querySelectorAll(${JSON.stringify(list)})].slice(0, ${extra + 1}); if (els.length < ${extra + 1}) return null;
+    const box = await inApp(`const els = [...d.querySelectorAll(${jsLit(list)})].slice(0, ${extra + 1}); if (els.length < ${extra + 1}) return null;
       const rs = els.map((e) => e.getBoundingClientRect()); const pick = rs.slice(0, ${extra});
       return { x0: Math.min(...pick.map((r) => r.left)) - 6, y0: Math.min(...pick.map((r) => r.top)) - 6, x1: Math.max(...pick.map((r) => r.right)) + 6, y1: Math.max(...pick.map((r) => r.bottom)) + 6,
         rest: rs[${extra}].toJSON(), first: rs[0].toJSON(), second: rs[1].toJSON() };`);
@@ -149,7 +150,7 @@ try {
     const gp0 = await toPage(grabApp), grab = { x: gp0.x0, y: gp0.y0 };
     if (!hasGap) console.log(`${tag}: 고른 것 사이에 빈틈이 없어 첫 것을 잡고 옮긴다`);
     await drag(grab, { x: grab.x + 40 * pg.z, y: grab.y + 20 * pg.z });   // 화면 안에서 옮긴다
-    const moved = await inApp(`const els = [...d.querySelectorAll(${JSON.stringify(list)})]; return { tr: els.slice(0, ${extra}).map((e) => e.style.translate), rest: els[${extra}].getBoundingClientRect().toJSON(), restTr: els[${extra}].style.translate };`);
+    const moved = await inApp(`const els = [...d.querySelectorAll(${jsLit(list)})]; return { tr: els.slice(0, ${extra}).map((e) => e.style.translate), rest: els[${extra}].getBoundingClientRect().toJSON(), restTr: els[${extra}].style.translate };`);
     if (!moved.tr.every((t) => t && t === moved.tr[0])) fail(`${tag}: 함께 옮겨지지 않음 ${JSON.stringify(moved.tr)}`);
     if (Math.abs(moved.rest.left - box.rest.left) > 0.5 || Math.abs(moved.rest.top - box.rest.top) > 0.5 || moved.restTr) fail(`${tag}: 고르지 않은 것이 밀림 ${JSON.stringify(box.rest)} → ${JSON.stringify(moved.rest)}`);
     if (await nOps() !== base + extra) fail(`${tag}: 옮김 기록 ${await nOps() - base}건(기대 ${extra})`);
@@ -164,24 +165,24 @@ try {
     await steady('Shift+누르기');
     // Del: 한꺼번에 숨기기
     await key('Delete', 'Delete', 46);
-    const hidden = await inApp(`return [...d.querySelectorAll(${JSON.stringify(list)})].slice(0, ${extra}).map((e) => e.style.display);`);
+    const hidden = await inApp(`return [...d.querySelectorAll(${jsLit(list)})].slice(0, ${extra}).map((e) => e.style.display);`);
     if (!hidden.every((x) => x === 'none') || await nOps() !== base + extra * 2) fail(`${tag}: 숨기기 ${JSON.stringify(hidden)} · 기록 ${await nOps()}`);
     await steady('숨기기');
     await shot(`multi-${cls}-3-숨김.png`);
     // Ctrl+Z 한 번: 숨긴 것 모두 다시 보임
     await key('z', 'KeyZ', 90, 2);
-    const back = await inApp(`return [...d.querySelectorAll(${JSON.stringify(list)})].slice(0, ${extra}).map((e) => e.style.display);`);
+    const back = await inApp(`return [...d.querySelectorAll(${jsLit(list)})].slice(0, ${extra}).map((e) => e.style.display);`);
     if (back.some((x) => x === 'none') || await nOps() !== base + extra) fail(`${tag}: 되돌리기 한 번에 다시 보이지 않음 ${JSON.stringify(back)} · 기록 ${await nOps()}`);
     await steady('되돌리기');
     await shot(`multi-${cls}-4-되돌림.png`);
     // 묶음 모서리 비율 크기: 다시 고른 뒤 왼쪽 아래 손잡이(오른쪽은 화면 끝에 닿을 수 있다) — 반대쪽(오른쪽 위)이 제자리여야 한다
     await drag({ x: pg.x0 + 40 * pg.z, y: pg.y0 + 20 * pg.z }, { x: pg.x1 + 40 * pg.z, y: pg.y1 + 20 * pg.z });
     if (await selCount() !== extra) fail(`${tag}: 다시 상자로 고른 수 ${await selCount()}`);
-    const g = await inApp(`const els = [...d.querySelectorAll(${JSON.stringify(list)})].slice(0, ${extra}); const rs = els.map((e) => e.getBoundingClientRect());
+    const g = await inApp(`const els = [...d.querySelectorAll(${jsLit(list)})].slice(0, ${extra}); const rs = els.map((e) => e.getBoundingClientRect());
       return { x0: Math.min(...rs.map((r) => r.left)), y0: Math.min(...rs.map((r) => r.top)), x1: Math.max(...rs.map((r) => r.right)), y1: Math.max(...rs.map((r) => r.bottom)), gap: rs[1].left - rs[0].left };`);
     const gp = await toPage(g);
     await drag({ x: gp.x0, y: gp.y1 }, { x: gp.x0 - 40 * gp.z, y: gp.y1 + 40 * gp.z });
-    const sc = await inApp(`const els = [...d.querySelectorAll(${JSON.stringify(list)})].slice(0, ${extra}); const rs = els.map((e) => e.getBoundingClientRect());
+    const sc = await inApp(`const els = [...d.querySelectorAll(${jsLit(list)})].slice(0, ${extra}); const rs = els.map((e) => e.getBoundingClientRect());
       return { sc: els.map((e) => e.style.scale), gap: rs[1].left - rs[0].left, x1: Math.max(...rs.map((r) => r.right)), y0: Math.min(...rs.map((r) => r.top)) };`);
     const k = +sc.sc[0];
     if (!(k > 1.02) || !sc.sc.every((x) => x === sc.sc[0])) fail(`${tag}: 묶음 비율 크기 ${JSON.stringify(sc.sc)}`);
@@ -190,7 +191,7 @@ try {
     await shot(`multi-${cls}-5-비율크기.png`);
     await key('z', 'KeyZ', 90, 2);   // 비율 크기 되돌리기
     await key('z', 'KeyZ', 90, 2);   // 함께 옮긴 것 되돌리기
-    const reset = await inApp(`return [...d.querySelectorAll(${JSON.stringify(list)})].slice(0, ${extra}).map((e) => (e.style.translate || '') + '|' + (e.style.scale || ''));`);
+    const reset = await inApp(`return [...d.querySelectorAll(${jsLit(list)})].slice(0, ${extra}).map((e) => (e.style.translate || '') + '|' + (e.style.scale || ''));`);
     if (reset.some((x) => x !== '|') || await nOps() !== base) fail(`${tag}: 처음대로 안 돌아감 ${JSON.stringify(reset)} · 기록 ${await nOps()}`);
     console.log(`${tag}: 상자 ${extra}개 · 함께 옮김 · Shift 더하기/빼기 · 한꺼번에 숨김 · 한 번에 되돌림 · 묶음 비율 ×${k}`);
   }

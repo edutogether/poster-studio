@@ -111,7 +111,7 @@
     applyZoom();
     status(`${c.label} ${c.w}×${c.h} · ${SCREENS.find((s) => s[0] === screen)[1]} 여는 중…`);
     app.onload = null;
-    await new Promise((r) => { app.onload = r; app.src = `/?__class=${cls}&__screen=${screen}&t=${Date.now()}`; });
+    await new Promise((r) => { app.onload = r; app.src = `/?__class=${encodeURIComponent(cls)}&__screen=${encodeURIComponent(screen)}&t=${Date.now()}`; });
     try {
       const note = (await drive()) || '';
       installOverlay();

@@ -13,6 +13,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { jsLit } from './js-lit.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, def) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : def; };
@@ -77,7 +78,7 @@ try {
     await fs.writeFile(file, Buffer.from(s.result.data, 'base64'));
     made.push(path.basename(file));
   };
-  const click = (sel) => evaluate(`(() => { const b = document.querySelector(${JSON.stringify(sel)}); if (!b) throw Error('없음: ${sel.replace(/'/g, '')}'); b.click(); return true; })()`);
+  const click = (sel) => evaluate(`(() => { const b = document.querySelector(${jsLit(sel)}); if (!b) throw Error('없음: ${sel.replace(/'/g, '')}'); b.click(); return true; })()`);
   const videoOn = '(() => { const v = document.getElementById("video"); return !!v && !v.classList.contains("hidden") && v.videoWidth > 0; })()';
 
   await call('Network.enable');
@@ -95,7 +96,7 @@ try {
       const u = String((input && input.url) || input);
       if (!/\\/generate/.test(u)) return net(input, init);
       await new Promise((r) => setTimeout(r, 4000));
-      const given = ${JSON.stringify(artData)};
+      const given = ${jsLit(artData)};
       const data = given || await (async () => { const b = await (await net('/studio/camera-student.webp')).blob(); return new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); }); })();
       return new Response(JSON.stringify({ images: [data] }), { status: 200, headers: { 'content-type': 'application/json' } });
     };

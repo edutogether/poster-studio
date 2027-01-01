@@ -26,6 +26,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { spawn } from 'node:child_process';
 import { loadImage, createCanvas } from '@napi-rs/canvas';
 import { sawPage, onlyHealth } from './download-judge.mjs';
+import { jsLit } from './js-lit.mjs';
 
 const args = process.argv.slice(2);
 const [dist, out] = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--compare');
@@ -115,7 +116,7 @@ const open = async () => {
   await sleep(300);
 };
 const shot = async (file) => { const r = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(out, file), Buffer.from(r.result.data, 'base64')); };
-const RECT = (sel) => `(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()`;
+const RECT = (sel) => `(() => { const e = document.querySelector(${jsLit(sel)}); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; })()`;
 
 // 같은 판을 여러 번 열면 큰 그림(장르 포스터)을 줄여 그리는 필터 차이로 화소가 1~2단계씩 갈리는 판이 섞인다(2026-10-27 실측 — 기준 판끼리 0 · 7만 화소).
 // 그래서 전 판은 TRIES번 열어 다 찍어 두고, 후 판도 TRIES번까지 열어 «단추 밖 차이 0»인 짝이 하나라도 있는지 본다(가장 가까운 짝을 기록).

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /* 배치 대조(2026-10-23 비율 기준 전환) — viewport-survey.mjs --snapshot이 남긴 «snap-갈래-크기-화면.json» 두 묶음을 견준다.
 
-     node scripts/verify/layout-compare.mjs <전 폴더> <뒤 폴더> [--ignore 정규식] | --scaled-pc <기준 폴더> <크기별 폴더>
+     node scripts/verify/layout-compare.mjs <전 폴더> <뒤 폴더> [--ignore 조각1|조각2] | --scaled-pc <기준 폴더> <크기별 폴더>
 
    화면마다 보이는 요소의 목록(DOM 자리)이 같고, 요소마다 자리 · 크기(0.5px 단위) · 글자 크기 · 줄 높이 · 글자색 · 바탕색이 같아야 같다.
    하나라도 다르면 화면마다 처음 몇 개를 적고 종료코드 1. 전 폴더의 화면이 뒤 폴더에 없어도 실패(빈 대조 금지).
-   --ignore: 찍을 때마다 달라지는 요소(대기 영상 장면 글 등)를 key 정규식으로 뺀다 — 무엇을 뺐는지 출력에 적는다. */
+   --ignore: 찍을 때마다 달라지는 요소(대기 영상 장면 글 등)를 key에 그 글자 조각이 든 것으로 뺀다(«|»로 여럿) — 무엇을 뺐는지 출력에 적는다. */
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -37,9 +37,9 @@ if (args.includes('--scaled-pc')) {
   process.exit(badS ? 1 : 0);
 }
 const ignoreAt = args.indexOf('--ignore');
-const ignore = ignoreAt >= 0 ? new RegExp(args[ignoreAt + 1]) : null;
+const ignore = ignoreAt >= 0 ? args[ignoreAt + 1].split('|').filter(Boolean) : null;
 const [a, b] = args.filter((x, i) => !x.startsWith('--') && args[i - 1] !== '--ignore');
-if (!a || !b) { console.error('사용법: node scripts/verify/layout-compare.mjs <전 폴더> <뒤 폴더> [--ignore 정규식]'); process.exit(2); }
+if (!a || !b) { console.error('사용법: node scripts/verify/layout-compare.mjs <전 폴더> <뒤 폴더> [--ignore 조각1|조각2]'); process.exit(2); }
 const files = (await fs.readdir(a)).filter((f) => /^snap-.*\.json$/.test(f)).sort();
 if (!files.length) { console.error(`전 폴더에 snap-*.json이 없습니다: ${a}`); process.exit(2); }
 const NAMES = ['자리 x', '자리 y', '폭', '높이', '글자 크기', '줄 높이', '글자색', '바탕색'];
@@ -51,7 +51,7 @@ for (const f of files) {
   const diffs = [];
   if (A.w !== B.w || A.h !== B.h) diffs.push(`창 ${A.w}×${A.h} → ${B.w}×${B.h}`);
   if (A.docH !== B.docH) diffs.push(`문서 높이 ${A.docH} → ${B.docH}`);
-  const keep = (els) => els.filter((e) => { if (ignore && ignore.test(e[0])) { ignored++; return false; } return true; });
+  const keep = (els) => els.filter((e) => { if (ignore?.some((part) => e[0].includes(part))) { ignored++; return false; } return true; });
   const ma = new Map(keep(A.els).map((e) => [e[0], e])), mb = new Map(keep(B.els).map((e) => [e[0], e]));
   for (const [k, ea] of ma) {
     const eb = mb.get(k);
@@ -62,6 +62,6 @@ for (const f of files) {
   if (diffs.length) { bad++; console.log(`❌ ${f}: ${diffs.length}건`); for (const d of diffs.slice(0, 6)) console.log(`   ${d}`); }
   else console.log(`🟢 ${f}: 요소 ${ma.size}개 같음`);
 }
-if (ignore) console.log(`(뺀 요소 ${ignored}개 — ${ignore})`);
+if (ignore) console.log(`(뺀 요소 ${ignored}개 — ${ignore.join(' | ')})`);
 console.log(bad ? `❌ 다른 화면 ${bad}개 / ${files.length}` : `✅ ${files.length}화면 모두 같음`);
 process.exit(bad ? 1 : 0);
